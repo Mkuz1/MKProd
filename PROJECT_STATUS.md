@@ -17,6 +17,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 
 ## Recent changes
 
+- 2026-12-01: koussa.net "Open web app" link for MK Prod now points to `https://mkprod.mk-uz02.workers.dev` (was the old `mohamd-beam` Worker), MK-APPS PR. MK Prod Instagram/Facebook post can go out once it is merged.
 - 2026-11-26: **Moved to the main Cloudflare account** (PR #4). The app now runs at `mkprod.mk-uz02.workers.dev` and **started with no data**; the old data stays in the `mohamd-beam` Cloudflare account. Uses the Workers token (D1 + R2).
 - 2026-11-26: Landing page on main with auto-deploy (PR #2), koussa.net invite (PR #3), SEO/share previews (PR #5), recon notes and feature list (PR #1).
 - 2026-11-09: Release 1.5.0 (saved views, task types and IDs, close warnings, rescheduling, threads and reactions, Team and Activity views).
