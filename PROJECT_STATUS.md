@@ -25,7 +25,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 
 ## Open items
 
-- Set Worker secrets `AGENT_LOG_TOKEN` (same value as MKStaff's `MKPROD_AGENT_TOKEN`) and `AGENT_VIEWERS` (Mohamad's sign-in email): `npx wrangler secret put …` or the Cloudflare dashboard.
+- Add repository secrets `AGENT_LOG_TOKEN` (same value as MKStaff's `MKPROD_AGENT_TOKEN`) and `AGENT_VIEWERS` (Mohamad's sign-in email); the deploy workflow copies them to the Worker.
 - R2 storage may still need enabling on the main Cloudflare account (attachments).
 - Existing users must be told the server moved and their old data is not on the new one.
 - README install links still point at `mohamdbeam-star/MKProd` releases; switch them to `Mkuz1/MKProd`.
