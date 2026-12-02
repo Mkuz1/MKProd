@@ -140,7 +140,7 @@ Point the Mac app's server address at `http://127.0.0.1:8787` to test both clien
 
 ## Email
 
-Emails go out from **mohamd.beam@gmail.com** through Gmail. The sender address, server and port are already in `web/wrangler.jsonc`; the only thing missing is the Gmail **App Password**, which must stay a secret:
+Emails go out from **mkoussa1989@gmail.com** through Gmail. The sender address, server and port are already in `web/wrangler.jsonc`; the only thing missing is the Gmail **App Password**, which must stay a secret:
 
 1. Google Account → Security → 2-Step Verification (turn it on if it isn't) → **App passwords** → create one named "MK Prod". Google shows a 16-character password once.
 2. Add it as the repository secret **`SMTP_PASS`** (GitHub → Settings → Secrets and variables → Actions) and re-run the **Deploy site** workflow; it copies the password to the Worker. (By hand: in `web/` run `npx wrangler secret put SMTP_PASS`.)
