@@ -8,6 +8,8 @@ interface AgentTask { id: string; agent: string; title: string; details: string;
 const AGENTS: Record<string, string> = {
   'mk-lead': 'Lead', 'mk-scout': 'Scout', 'mk-builder': 'Builder', 'mk-checker': 'Checker',
   'mk-social-manager': 'Social Manager', 'mk-creator': 'Creator', 'mk-community': 'Community', 'mk-analyst': 'Analyst', 'mk-hr': 'HR',
+  'mk-qa': 'QA', 'mk-translator': 'Translation', 'mk-keys': 'Keys audit', 'mk-aso': 'ASO',
+  'mk-religious': 'Religious content', 'mk-partnerships': 'Partnerships', 'mk-video': 'Video',
 };
 const STATUS = ['todo', 'doing', 'blocked', 'done'] as const;
 const LABEL: Record<string, string> = { todo: 'To do', doing: 'In progress', blocked: 'Blocked', done: 'Done' };
