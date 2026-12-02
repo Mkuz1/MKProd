@@ -17,6 +17,7 @@ import {
 } from './pages/Finance';
 import { SharePage } from './pages/Share';
 import { AppsPage } from './pages/Apps';
+import { AgentTasksPage } from './pages/AgentTasks';
 import { useInstallPrompt } from './pwa';
 
 const USER_KEY = 'mkprod.user';
@@ -388,6 +389,7 @@ function Page({ route }: { route: string }) {
     case 'audit': return <AuditPage />;
     case 'fsettings': return <FinanceSettingsPage />;
     case 'apps': return <AppsPage />;
+    case 'agents': return <AgentTasksPage />;
     default: return <HomePage />;
   }
 }
@@ -397,6 +399,9 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
   const [open, setOpen] = useState(false);
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [wsMenu, setWsMenu] = useState(false);
+  // The Agents page appears only for accounts allowed to read the agent task log (AGENT_VIEWERS).
+  const [agentsOk, setAgentsOk] = useState(false);
+  useEffect(() => { api('/api/agent-tasks?limit=1').then(() => setAgentsOk(true)).catch(() => setAgentsOk(false)); }, []);
   const [menu, setMenu] = useState<{ x: number; y: number; items: { label: string; danger?: boolean; act: () => void }[] } | null>(null);
   const [fieldsFor, setFieldsFor] = useState<ID | null>(null);
   const [settingsFor, setSettingsFor] = useState<ID | null>(null);
@@ -543,6 +548,7 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
           {nav('fsettings', '⚙️', 'Finance settings')}
           <h4>Apps</h4>
           {nav('apps', '📲', 'Get the apps')}
+          {agentsOk && nav('agents', '🤖', 'Agents')}
           {install && <div className="nav install" onClick={() => install()} title="Adds MK Prod to your Start menu / Dock as its own window. No admin rights needed."><span className="ic">⬇</span>Install as an app</div>}
         </div>
         <div className="side-foot">

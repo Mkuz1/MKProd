@@ -26,6 +26,10 @@ interface Env extends SmtpEnv {
   PBKDF2_ITERATIONS: string;
   /** Optional: lets /api/apps read releases while the GitHub repository is private. */
   GITHUB_TOKEN?: string;
+  /** Secret: bearer token MKStaff and the agents use to write the agent task log. */
+  AGENT_LOG_TOKEN?: string;
+  /** Secret: comma-separated emails of signed-in users who may see the agent task log. */
+  AGENT_VIEWERS?: string;
 }
 
 type Role = 'owner' | 'admin' | 'member' | 'viewer';
@@ -79,6 +83,10 @@ async function route(c: Ctx, url: URL): Promise<Response> {
   const share = p.match(/^\/api\/share\/([0-9A-Fa-f-]{36})(\/reply)?$/);
   if (share && !share[2] && m === 'GET') return shareGet(c, share[1].toUpperCase());
   if (share && share[2] && m === 'POST') return shareReply(c, share[1].toUpperCase());
+
+  // Agent task log (MKStaff): its own token, or a signed-in viewer listed in AGENT_VIEWERS.
+  const at = p.match(/^\/api\/agent-tasks(?:\/([A-Za-z0-9-]{8,64}))?$/);
+  if (at) return agentTasks(c, url, at[1]);
 
   const { user, tokenHash, kind } = await authenticate(c);
   if (p === '/api/auth/logout' && m === 'POST') {
@@ -508,6 +516,74 @@ async function recoverFinish(c: Ctx, user: User, tokenHash: string, kind: string
   await logEvent(c, { userId: user.id, actorId: user.id, type: 'recovery_used', detail: 'Password reset with recovery code; all devices signed out' });
   const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(user.id).first<UserRow>();
   return await finishLogin(c, u!, !!b.wantToken);
+}
+
+// ---------------------------------------------------------------- agent task log
+
+const AGENT_STATUS = ['todo', 'doing', 'blocked', 'done'] as const;
+interface AgentTaskRow { id: string; agent: string; title: string; details: string; status: string; source: string; private: number; note: string; created_at: string; updated_at: string }
+const agentTask = (r: AgentTaskRow) => ({ ...r, private: !!r.private });
+const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
+
+async function agentTasks(c: Ctx, url: URL, id?: string): Promise<Response> {
+  const { req, env } = c;
+  const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const isAgent = !!env.AGENT_LOG_TOKEN && !!bearer && timingSafeEqual(await sha256(bearer), await sha256(env.AGENT_LOG_TOKEN));
+  if (!isAgent) {
+    const { user, kind } = await authenticate(c);
+    const viewers = (env.AGENT_VIEWERS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+    if (kind !== 'normal' || !viewers.includes(user.email.toLowerCase())) throw new HttpError(404, 'Not found');
+  }
+  const m = req.method;
+  const now = new Date().toISOString();
+
+  if (!id && m === 'GET') {
+    const where: string[] = [];
+    const args: unknown[] = [];
+    const agent = url.searchParams.get('agent');
+    if (agent && agent !== 'all') { where.push('agent = ?'); args.push(clip(agent, 40)); }
+    const status = url.searchParams.get('status');
+    if (status === 'open') where.push("status != 'done'");
+    else if (status && (AGENT_STATUS as readonly string[]).includes(status)) { where.push('status = ?'); args.push(status); }
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 200, 1), 500);
+    const rows = await env.DB.prepare(`SELECT * FROM agent_tasks ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY updated_at DESC LIMIT ${limit}`)
+      .bind(...args).all<AgentTaskRow>();
+    return json({ configured: true, tasks: rows.results.map(agentTask) });
+  }
+  if (!id && m === 'POST') {
+    const b = await body<Record<string, unknown>>(req);
+    const agent = clip(b.agent, 40);
+    const title = clip(b.title, 160);
+    if (!/^[a-z0-9-]{2,40}$/.test(agent)) throw new HttpError(400, 'agent must be an agent id such as mk-lead');
+    if (!title) throw new HttpError(400, 'title is required');
+    const status = (AGENT_STATUS as readonly string[]).includes(String(b.status)) ? String(b.status) : 'todo';
+    const row: AgentTaskRow = { id: crypto.randomUUID(), agent, title, details: clip(b.details, 4000), status, source: clip(b.source, 40), private: b.private ? 1 : 0, note: '', created_at: now, updated_at: now };
+    await env.DB.prepare('INSERT INTO agent_tasks (id, agent, title, details, status, source, private, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(row.id, row.agent, row.title, row.details, row.status, row.source, row.private, row.note, row.created_at, row.updated_at).run();
+    return json({ task: agentTask(row) }, 201);
+  }
+  if (id && m === 'PATCH') {
+    const b = await body<Record<string, unknown>>(req);
+    const cur = await env.DB.prepare('SELECT * FROM agent_tasks WHERE id = ?').bind(id).first<AgentTaskRow>();
+    if (!cur) throw new HttpError(404, 'Task not found');
+    if (b.status !== undefined && !(AGENT_STATUS as readonly string[]).includes(String(b.status))) throw new HttpError(400, 'status must be todo, doing, blocked or done');
+    const next: AgentTaskRow = {
+      ...cur,
+      status: b.status !== undefined ? String(b.status) : cur.status,
+      title: b.title !== undefined ? clip(b.title, 160) || cur.title : cur.title,
+      details: b.details !== undefined ? clip(b.details, 4000) : cur.details,
+      note: b.note !== undefined ? clip(b.note, 1000) : cur.note,
+      updated_at: now,
+    };
+    await env.DB.prepare('UPDATE agent_tasks SET status = ?, title = ?, details = ?, note = ?, updated_at = ? WHERE id = ?')
+      .bind(next.status, next.title, next.details, next.note, next.updated_at, id).run();
+    return json({ task: agentTask(next) });
+  }
+  if (id && m === 'DELETE' && !isAgent) {
+    await env.DB.prepare('DELETE FROM agent_tasks WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  }
+  throw new HttpError(405, 'Method not allowed');
 }
 
 async function authenticate(c: Ctx): Promise<{ user: User; tokenHash: string; kind: string }> {
