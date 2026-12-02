@@ -40,10 +40,10 @@ Until the secrets exist the workflow stops with a notice and nothing is deployed
 
 ## Deploy by hand (about 2 minutes)
 
-You need Node.js and a Cloudflare account (`npx wrangler login` once). The source of truth is GitHub (`mohamdbeam-star/MKProd`); nothing needs to be kept on a particular computer.
+You need Node.js and a Cloudflare account (`npx wrangler login` once). The source of truth is GitHub (`Mkuz1/MKProd`); nothing needs to be kept on a particular computer.
 
 ```bash
-git clone https://github.com/mohamdbeam-star/MKProd.git
+git clone https://github.com/Mkuz1/MKProd.git
 cd MKProd/web
 npm install
 npm run deploy
@@ -143,8 +143,8 @@ Point the Mac app's server address at `http://127.0.0.1:8787` to test both clien
 Emails go out from **mohamd.beam@gmail.com** through Gmail. The sender address, server and port are already in `web/wrangler.jsonc`; the only thing missing is the Gmail **App Password**, which must stay a secret:
 
 1. Google Account → Security → 2-Step Verification (turn it on if it isn't) → **App passwords** → create one named "MK Prod". Google shows a 16-character password once.
-2. In `web/` run `npx wrangler secret put SMTP_PASS` and paste it.
-3. `npm run deploy`, then **Send test email** under Team & account › Email notifications.
+2. Add it as the repository secret **`SMTP_PASS`** (GitHub → Settings → Secrets and variables → Actions) and re-run the **Deploy site** workflow; it copies the password to the Worker. (By hand: in `web/` run `npx wrangler secret put SMTP_PASS`.)
+3. Then **Send test email** under Team & account › Email notifications.
 
 Gmail allows about 500 emails a day from a personal account, which is plenty for a team of this size. To send from another address later, change `SMTP_USER`/`SMTP_FROM` in `wrangler.jsonc` and set the matching `SMTP_PASS`.
 

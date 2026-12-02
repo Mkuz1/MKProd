@@ -282,13 +282,16 @@ async function signup(c: Ctx): Promise<Response> {
   return json(b.wantToken ? { token, user, needsVerification } : { user, needsVerification }, 200, { 'Set-Cookie': cookie(token) });
 }
 
-async function sendVerification(c: Ctx, userId: string, email: string, name: string) {
+async function sendVerification(c: Ctx, userId: string, email: string, name: string, wait = false) {
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
   const expires = new Date(Date.now() + 30 * 60_000).toISOString();
   await c.env.DB.prepare('UPDATE users SET verify_hash = ?, verify_expires = ? WHERE id = ?').bind(await sha256(`verify:${userId}:${code}`), expires, userId).run();
-  background(c, sendMails(c.env, 'MK Prod', [renderMail(email, name, 'Your verification code',
+  const mail = renderMail(email, name, 'Your verification code',
     [`Your MK Prod verification code is: ${code}`, 'It is valid for 30 minutes. Enter it in the app to confirm this email address.'],
-    'If you did not create an MK Prod account, you can ignore this email.')]));
+    'If you did not create an MK Prod account, you can ignore this email.');
+  // "Send again" waits for the mail server so the person sees an error instead of nothing.
+  if (wait) await sendOrExplain(c.env, [mail]);
+  else background(c, sendMails(c.env, 'MK Prod', [mail]));
 }
 
 async function verifyEmail(c: Ctx, user: User): Promise<Response> {
@@ -312,7 +315,7 @@ async function resendVerification(c: Ctx, user: User): Promise<Response> {
     return json({ ok: true });
   }
   await rateLimit(c.env, `resend:${user.id}`, 5, 3600);
-  await sendVerification(c, user.id, user.email, user.name);
+  await sendVerification(c, user.id, user.email, user.name, true);
   return json({ ok: true });
 }
 
@@ -1063,7 +1066,7 @@ async function fileDelete(c: Ctx, wsId: string, user: User, role: Role, id: stri
 
 // ---------------------------------------------------------------- app downloads
 
-const RELEASES_REPO = 'mohamdbeam-star/MKProd';
+const RELEASES_REPO = 'Mkuz1/MKProd';
 let appsCache: { at: number; body: unknown } | null = null;
 
 interface AppAsset { name: string; url: string; size?: number }
@@ -1132,8 +1135,18 @@ async function setNotifyPrefs(req: Request, env: Env, user: User): Promise<Respo
 async function testEmail(env: Env, user: User): Promise<Response> {
   if (!emailConfigured(env)) throw new HttpError(503, 'Email is not set up on this server yet (see CLOUD_SETUP.md).');
   await rateLimit(env, `testmail:${user.id}`, 5, 3600);
-  await sendMails(env, 'MK Prod', [renderMail(user.email, user.name, 'Test email from MK Prod', ['Email notifications are working for your account.'], '')]);
+  await sendOrExplain(env, [renderMail(user.email, user.name, 'Test email from MK Prod', ['Email notifications are working for your account.'], '')]);
   return json({ ok: true });
+}
+
+/** Sends now and, if the mail server refuses, says why (the SMTP reply never contains the password). */
+async function sendOrExplain(env: Env, mails: Mail[]) {
+  try {
+    await sendMails(env, 'MK Prod', mails);
+  } catch (e) {
+    console.error('email failed', e);
+    throw new HttpError(502, `The email could not be sent. Mail server said: ${String((e as Error)?.message ?? e).slice(0, 240)}`);
+  }
 }
 
 interface Notice { to: string; type: string; subject: string; lines?: string[]; generic?: string; dedupe?: string }
