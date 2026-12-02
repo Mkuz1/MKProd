@@ -570,16 +570,21 @@ async function agentTasks(c: Ctx, url: URL, id?: string): Promise<Response> {
     const cur = await env.DB.prepare('SELECT * FROM agent_tasks WHERE id = ?').bind(id).first<AgentTaskRow>();
     if (!cur) throw new HttpError(404, 'Task not found');
     if (b.status !== undefined && !(AGENT_STATUS as readonly string[]).includes(String(b.status))) throw new HttpError(400, 'status must be todo, doing, blocked or done');
+    if (b.notPrivate && cur.private) throw new HttpError(404, 'Task not found');
+    const owner = b.agent !== undefined ? clip(b.agent, 40) : cur.agent;
+    if (!/^[a-z0-9-]{2,40}$/.test(owner)) throw new HttpError(400, 'agent must be an agent id such as mk-lead');
+    if (owner !== cur.agent && (cur.private || owner === 'mk-hr')) throw new HttpError(400, "HR's private tasks cannot be moved");
     const next: AgentTaskRow = {
       ...cur,
+      agent: owner,
       status: b.status !== undefined ? String(b.status) : cur.status,
       title: b.title !== undefined ? clip(b.title, 160) || cur.title : cur.title,
       details: b.details !== undefined ? clip(b.details, 4000) : cur.details,
       note: b.note !== undefined ? clip(b.note, 1000) : cur.note,
       updated_at: now,
     };
-    await env.DB.prepare('UPDATE agent_tasks SET status = ?, title = ?, details = ?, note = ?, updated_at = ? WHERE id = ?')
-      .bind(next.status, next.title, next.details, next.note, next.updated_at, id).run();
+    await env.DB.prepare('UPDATE agent_tasks SET agent = ?, status = ?, title = ?, details = ?, note = ?, updated_at = ? WHERE id = ?')
+      .bind(next.agent, next.status, next.title, next.details, next.note, next.updated_at, id).run();
     return json({ task: agentTask(next) });
   }
   if (id && m === 'DELETE' && !isAgent) {
