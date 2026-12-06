@@ -18,9 +18,6 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 ## Recent changes
 
 - 2026-11-27: **Security fixes** from the MK Apps security review. Admin password reset is now limited: only when this workspace is the person's only one, admins can't reset other admins (owner only), nobody resets the owner, two-factor stays on, it is rate-limited and the person gets an email. Windows shell opens only `https:`/`mailto:` links and compares origins exactly. All update/download links now point at `Mkuz1/MKProd` (the Mac updater too).
-- Old Worker `mkprod.mohamd-beam.workers.dev` is still live with the old data and the old reset flaw; delete it (or put it behind Cloudflare Access) in the mohamd-beam Cloudflare account once the data is exported.
-- Ship a Mac release so installed copies pick up the new update URL (old ones rely on GitHub's redirect from `mohamdbeam-star/MKProd`; keep that GitHub account so nobody claims the name).
-- Later: sign release files (Ed25519) and verify them in the Mac updater before installing.
 - 2026-12-02: **Email works again** on the new server: `SMTP_PASS` repository secret holds a Gmail App Password for mkoussa1989@gmail.com; test email sent successfully after redeploy (PR #10 merged).
 - 2026-12-02: Agent task log: a task can be moved to another staff member (PATCH `agent`), so MKStaff can hand a task over instead of making copies. HR's private tasks cannot be moved.
 - 2026-12-02: Agents page knows the 7 new MKStaff staff (QA, Translation, Keys audit, ASO, Religious content, Partnerships, Video), so their tasks get their own filter button.
@@ -33,11 +30,13 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 
 ## Open items
 
+- Ship a Mac release so installed copies pick up the new update URL (old ones rely on GitHub's redirect from `mohamdbeam-star/MKProd`; keep that GitHub account so nobody claims the name).
+- Later: sign release files (Ed25519) and verify them in the Mac updater before installing.
+- Old Worker `mkprod.mohamd-beam.workers.dev` is still live: retire it (or redirect) in the `mohamd-beam` Cloudflare account.
 - `AGENT_LOG_TOKEN` and `AGENT_VIEWERS` are set (deploy of 2026-12-02 copied both). If the Agents page does not show, check that `AGENT_VIEWERS` holds the exact sign-in email and that `AGENT_LOG_TOKEN` equals MKStaff's `MKPROD_AGENT_TOKEN`.
 - R2 storage may still need enabling on the main Cloudflare account (attachments).
 - Existing users must be told the server moved and their old data is not on the new one.
 - Set repository secret `SMTP_PASS` (a Gmail App Password for mkoussa1989@gmail.com) and re-run Deploy site, so verification emails work.
-- Old Worker `mkprod.mohamd-beam.workers.dev` is still live: retire it (or redirect) in the `mohamd-beam` Cloudflare account.
 
 ## Rules for every MK app (decided in the MK APPS project)
 
