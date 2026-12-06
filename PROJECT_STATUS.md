@@ -17,6 +17,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 
 ## Recent changes
 
+- 2026-12-02: **Email works again** on the new server: `SMTP_PASS` repository secret holds a Gmail App Password for mkoussa1989@gmail.com; test email sent successfully after redeploy (PR #10 merged).
 - 2026-12-02: Agent task log: a task can be moved to another staff member (PATCH `agent`), so MKStaff can hand a task over instead of making copies. HR's private tasks cannot be moved.
 - 2026-12-02: Agents page knows the 7 new MKStaff staff (QA, Translation, Keys audit, ASO, Religious content, Partnerships, Video), so their tasks get their own filter button.
 - 2026-12-02: **Sign-in / sign-up fix.** Cause 1: the site's "Get the apps", the landing page and the Mac updater still pointed at the old `mohamdbeam-star/MKProd` releases, whose apps open the **old** server (`mkprod.mohamd-beam.workers.dev`, still live, separate accounts). An account made there does not exist on the new server. All links now use `Mkuz1/MKProd` (its 1.5.0 apps were rebuilt for the new server on 2026-11-26). Cause 2: on the new server the Gmail SMTP login fails (test email returns an error), so no verification code arrives. "Send again" and "Send test email" now show the mail server's reply, and the deploy workflow copies a `SMTP_PASS` repository secret to the Worker. **Decision (Mohamad): emails go out from mkoussa1989@gmail.com only; no connection to the old beam Gmail.**
