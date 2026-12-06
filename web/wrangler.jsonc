@@ -30,8 +30,8 @@
     //   npx wrangler secret put SMTP_PASS
     "SMTP_HOST": "smtp.gmail.com",
     "SMTP_PORT": "465",
-    "SMTP_USER": "mohamd.beam@gmail.com",
-    "SMTP_FROM": "mohamd.beam@gmail.com"
+    "SMTP_USER": "mkoussa1989@gmail.com",
+    "SMTP_FROM": "mkoussa1989@gmail.com"
   },
   "observability": { "enabled": true }
 }

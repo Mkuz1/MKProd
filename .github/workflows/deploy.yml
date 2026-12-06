@@ -63,3 +63,19 @@ jobs:
           sleep 10
           curl -fsS "https://mkprod.mk-uz02.workers.dev/version.json?t=$(date +%s)" || true
           echo
+      - name: Copy Worker secrets (email password, agent task log)
+        if: steps.creds.outputs.ready == 'true'
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AGENT_LOG_TOKEN: ${{ secrets.AGENT_LOG_TOKEN }}
+          AGENT_VIEWERS: ${{ secrets.AGENT_VIEWERS }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: |
+          # SMTP_PASS: Gmail App Password of SMTP_USER in wrangler.jsonc (verification codes, notifications).
+          for name in SMTP_PASS AGENT_LOG_TOKEN AGENT_VIEWERS; do
+            value="${!name}"
+            if [ -n "$value" ]; then printf '%s' "$value" | npx wrangler secret put "$name" >/dev/null && echo "set $name";
+            else echo "::notice::$name is not set as a repository secret; the Worker keeps its current value."; fi
+          done
