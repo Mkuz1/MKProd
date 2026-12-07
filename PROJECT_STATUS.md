@@ -17,6 +17,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 
 ## Recent changes
 
+- 2026-12-07: **Follow MK Apps** row on the website: icon buttons for the official MK Apps Instagram, Facebook, Threads and TikTok (the accounts connected in MK Publish), under the "More free apps by MK" box; the same links added as `sameAs` on the MK Apps organization in the JSON-LD.
 - 2026-11-27: **Security fixes** from the MK Apps security review. Admin password reset is now limited: only when this workspace is the person's only one, admins can't reset other admins (owner only), nobody resets the owner, two-factor stays on, it is rate-limited and the person gets an email. Windows shell opens only `https:`/`mailto:` links and compares origins exactly. All update/download links now point at `Mkuz1/MKProd` (the Mac updater too).
 - 2026-12-02: **Email works again** on the new server: `SMTP_PASS` repository secret holds a Gmail App Password for mkoussa1989@gmail.com; test email sent successfully after redeploy (PR #10 merged).
 - 2026-12-02: Agent task log: a task can be moved to another staff member (PATCH `agent`), so MKStaff can hand a task over instead of making copies. HR's private tasks cannot be moved.
