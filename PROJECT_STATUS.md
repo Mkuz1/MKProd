@@ -14,10 +14,12 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Web app + sync server | Cloudflare Worker + D1 at **https://mkprod.mk-uz02.workers.dev** (`web/`, deploys via `deploy.yml`) |
 | Landing page | **https://mkprod.pages.dev** (`landing/`, deploys via `pages.yml` to Pages project `mkprod`) |
 | App Store / Play | Not listed. iPhone is sideload IPA / TestFlight once Apple secrets are set |
+| Outlook and Excel | Office add-ins (`web/public/office/outlook.xml`, `excel.xml`): install by uploading the manifest in Outlook/Excel ("Add-ins › My add-ins › Add a custom add-in"). Not in AppSource |
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.0.0` once merged) |
 
 ## Recent changes
 
+- 2026-12-15: **Outlook and Excel add-ins** (`web/public/office/`, XML manifests, no backend change). Outlook: a pane next to an email turns it into a task (subject, sender, date, text) or a purchase-order draft (supplier from the sender). Excel: writes Tasks, Orders or Budgets of the open workspace into a new sheet as a table (decrypted in the pane, written as plain cells, the pane says so). The app runs at `/office/outlook` and `/office/excel` with a collapsible dock (`OfficePanel.tsx`, `office.ts`); `/office/*` allows Office's script host and any https frame parent. `teams.yml` now also validates the two manifests.
 - 2026-12-15: **Microsoft Teams app** (`teams/`, manifest 1.24, no bot or Azure needed). Personal app in Teams, Outlook and the Microsoft 365 app; channel, group chat and meeting tabs that open a chosen workspace (`/teams/config`); admins can post task and order updates to a Teams channel through a Teams **Workflows** webhook (Team & account › Microsoft Teams channel). Posts say only who did what kind of thing unless the admin allows titles (E2E data). Web changes: `frame-ancestors` now allows Teams/Outlook/Microsoft 365 (X-Frame-Options removed from the app, kept on supplier links), bearer-token sign-in inside frames, TeamsJS bundled, migration `0008_teams_channel.sql`. API tests: new `Tests/api/teams_channel.mjs`; all suites pass. `teams.yml` validates the manifest and publishes the zip as release `teams-v<version>` on main.
 - 2026-12-13: New workflow `keep-latest-build.yml`: after each build it deletes older copies of the build files (GitHub Actions artifacts) and keeps only the newest of each, so the account's artifact storage quota doesn't fill up again (it was full on 2026-12-13 and blocked uploads; 803 old artifacts, about 22 GB, were deleted across all repos). Also runs weekly and by hand. GitHub releases are not affected.
 - 2026-12-07: **Follow MK Apps** row on the website: icon buttons for the official MK Apps Instagram, Facebook, Threads and TikTok (the accounts connected in MK Publish), under the "More free apps by MK" box; the same links added as `sameAs` on the MK Apps organization in the JSON-LD.
@@ -34,6 +36,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 
 ## Open items
 
+- **Office add-ins:** after merge and deploy, sideload `https://mkprod.mk-uz02.workers.dev/office/outlook.xml` and `/office/excel.xml` and test in real Outlook/Excel (only tested with a stubbed Office.js so far). AppSource listing needs the Microsoft 365 and Copilot program (in progress with ConsulPRO).
 - **Teams app:** after merge and deploy, upload `MK-Prod-Teams-1.0.0.zip` in Teams (custom app upload must be allowed in the tenant) and run the test checklist in `teams/README.md`. Listing in the Teams Store needs Partner Center's Microsoft 365 and Copilot program (work account + business verification); the current individual Windows developer account doesn't cover it. Mohamad decides.
 - Ship a Mac release so installed copies pick up the new update URL (old ones rely on GitHub's redirect from `mohamdbeam-star/MKProd`; keep that GitHub account so nobody claims the name).
 - Later: sign release files (Ed25519) and verify them in the Mac updater before installing.
