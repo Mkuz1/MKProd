@@ -16,6 +16,13 @@ export const IN_TEAMS = (() => {
   } catch { return EMBEDDED && params.get('host') === 'teams'; }
 })();
 
+/** The message extension's dialog (/teams/dialog?do=share|create), opened by Teams from the compose box or a message. */
+export const TEAMS_DIALOG: 'share' | 'create' | null = (() => {
+  if (!IN_TEAMS || location.pathname.replace(/\/+$/, '') !== '/teams/dialog') return null;
+  const d = params.get('do');
+  return d === 'share' || d === 'create' ? d : null;
+})();
+
 let ready: Promise<typeof import('@microsoft/teams-js') | null> | null = null;
 
 /** Loads TeamsJS and initializes it once. Resolves to null outside Teams or if the host never answers. */
@@ -31,11 +38,17 @@ export function teams(): Promise<typeof import('@microsoft/teams-js') | null> {
 
 /** Called once at start-up: initializes TeamsJS and pre-selects the tab's workspace. */
 export function initTeams() {
-  if (!IN_TEAMS) return;
-  document.documentElement.classList.add('in-teams');
-  // A channel or chat tab remembers which workspace it shows (?ws=<id>); the picker opens it
-  // when the signed-in person is a member, otherwise it simply shows their own list.
+  // A channel or chat tab, or a task card shared in Teams, says which workspace it shows (?ws=<id>);
+  // the picker opens it when the signed-in person is a member, otherwise it shows their own list.
   const ws = params.get('ws');
   if (ws && /^[0-9A-Fa-f-]{36}$/.test(ws)) { try { localStorage.setItem('mkprod.workspace', ws.toUpperCase()); } catch { /* storage blocked */ } }
+  if (!IN_TEAMS) return;
+  document.documentElement.classList.add('in-teams');
+  if (TEAMS_DIALOG) {
+    document.documentElement.classList.add('in-teams-dialog');
+    // The message for "Create MK Prod task" comes in the fragment (#m=...), which the app's router also uses: keep it aside.
+    const m = new URLSearchParams(location.hash.slice(1)).get('m');
+    if (m) { try { sessionStorage.setItem('mkprod.teams.msg', m); } catch { /* storage blocked */ } history.replaceState(null, '', location.pathname + location.search + '#/home'); }
+  }
   void teams();
 }

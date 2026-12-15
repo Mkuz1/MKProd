@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.24/MicrosoftTeams.schema.json",
   "manifestVersion": "1.24",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "id": "467f5292-20ad-4e05-838a-7d5829115091",
   "developer": {
     "name": "MKOUSSA",
@@ -9,12 +9,18 @@
     "privacyUrl": "https://mkprod.pages.dev/privacy.html",
     "termsOfUseUrl": "https://mkprod.pages.dev/terms.html"
   },
-  "name": { "short": "MK Prod", "full": "MK Prod: tasks, budgets and orders" },
+  "name": {
+    "short": "MK Prod",
+    "full": "MK Prod: tasks, budgets and orders"
+  },
   "description": {
     "short": "End-to-end encrypted team workspace for tasks, budgets, orders and contracts.",
-    "full": "MK Prod is a team workspace for project management and procurement: tasks with lists, boards, calendars and Gantt charts, budgets, purchase orders with approvals, contracts and reports. Workspaces are end-to-end encrypted: your data is locked on your device before it is synced, so neither MK Prod nor Microsoft can read it. In Teams, pin MK Prod for yourself, add it as a tab to a channel, chat or meeting so the team opens the same workspace, and let admins post task and order updates to a channel. Everyone signs in with their own MK Prod account."
+    "full": "MK Prod is a team workspace for project management and procurement: tasks with lists, boards, calendars and Gantt charts, budgets, purchase orders with approvals, contracts and reports. Workspaces are end-to-end encrypted: your data is locked on your device before it is synced, so neither MK Prod nor Microsoft can read it. In Teams, pin MK Prod for yourself, add it as a tab to a channel, chat or meeting so the team opens the same workspace, let admins post task and order updates to a channel, share a task as a card from the message box, or turn any message into a task. Everyone signs in with their own MK Prod account."
   },
-  "icons": { "color": "color.png", "outline": "outline.png" },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
   "accentColor": "#6E4FF2",
   "staticTabs": [
     {
@@ -22,18 +28,70 @@
       "name": "MK Prod",
       "contentUrl": "https://mkprod.mk-uz02.workers.dev/?host=teams",
       "websiteUrl": "https://mkprod.mk-uz02.workers.dev/",
-      "scopes": ["personal"]
+      "scopes": [
+        "personal"
+      ]
     },
-    { "entityId": "about", "scopes": ["personal"] }
+    {
+      "entityId": "about",
+      "scopes": [
+        "personal"
+      ]
+    }
   ],
   "configurableTabs": [
     {
       "configurationUrl": "https://mkprod.mk-uz02.workers.dev/teams/config?host=teams",
       "canUpdateConfiguration": true,
-      "scopes": ["team", "groupChat"],
-      "context": ["channelTab", "privateChatTab", "meetingChatTab", "meetingDetailsTab", "meetingSidePanel"]
+      "scopes": [
+        "team",
+        "groupChat"
+      ],
+      "context": [
+        "channelTab",
+        "privateChatTab",
+        "meetingChatTab",
+        "meetingDetailsTab",
+        "meetingSidePanel"
+      ]
     }
   ],
-  "validDomains": ["mkprod.mk-uz02.workers.dev"],
-  "showLoadingIndicator": false
+  "validDomains": [
+    "mkprod.mk-uz02.workers.dev"
+  ],
+  "showLoadingIndicator": false,
+  "composeExtensions": [
+    {
+      "botId": "4933eda9-ea17-422d-aebd-ce1fbe0c2569",
+      "commands": [
+        {
+          "id": "shareTask",
+          "type": "action",
+          "title": "Share an MK Prod task",
+          "description": "Pick a task and post it as a card",
+          "context": [
+            "compose",
+            "commandBox"
+          ],
+          "fetchTask": false,
+          "taskInfo": {
+            "title": "Share an MK Prod task",
+            "width": "large",
+            "height": "large",
+            "url": "https://mkprod.mk-uz02.workers.dev/teams/dialog?host=teams&do=share"
+          }
+        },
+        {
+          "id": "taskFromMessage",
+          "type": "action",
+          "title": "Create MK Prod task",
+          "description": "Turn this message into a task",
+          "context": [
+            "message"
+          ],
+          "fetchTask": true
+        }
+      ]
+    }
+  ]
 }

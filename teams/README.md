@@ -10,6 +10,8 @@ Microsoft 365 app. No bot and no Azure resources: everything runs on the existin
 |---|---|
 | Personal app (left rail in Teams; also Outlook and the Microsoft 365 app) | The full MK Prod web app, signed in with their own MK Prod account |
 | Channel, group chat or meeting tab (incl. the meeting side panel) | A tab that opens one chosen workspace (`/teams/config` picks it). People who aren't members see their own workspaces |
+| Message extension: **Share an MK Prod task** (message box ⋯ / Apps) | Pick a task in a small MK Prod window; it is posted as a card (title, list, status, due date, assignees, priority, Open in MK Prod link) |
+| Message extension: **Create MK Prod task** (a message's ⋯ › More actions) | The message becomes a task in the list you choose (sender and message link in the details) |
 | Channel posts (workspace setting, admins) | New tasks, completed tasks, status changes, assignments, comments and order status changes as Adaptive Cards, through a Teams **Workflows** webhook |
 
 Workspaces stay end-to-end encrypted. Teams only stores the tab address. Channel posts say only
@@ -27,6 +29,13 @@ order titles**; then titles go to Teams in plain text (readable by Microsoft and
 - `web/worker/teams.ts` + migration `0008_teams_channel.sql`: webhook URL per workspace (never
   returned by the API), `/api/workspaces/<id>/teams` (GET/PUT, admins) and `/teams/test`. The
   browser that made a change writes the post text (like the email notices); the server de-dupes and forwards.
+- Message extension: Teams-managed bot **MK Prod** (Teams Developer Portal, ConsulPRO036 tenant), bot id
+  `4933eda9-ea17-422d-aebd-ce1fbe0c2569`, endpoint `https://mkprod.mk-uz02.workers.dev/api/teams/bot`
+  (`web/worker/teamsbot.ts`). It checks Microsoft's Bot Framework token and answers in the HTTP reply,
+  so it has no bot password and never calls Microsoft. It never sees workspace data: the dialog
+  (`/teams/dialog`, `web/src/pages/TeamsDialog.tsx`) decrypts the task and submits only the fields of
+  the card; for "Create task" the message text goes to the dialog in the URL fragment and the task is
+  encrypted in the dialog. `Tests/api/teams_bot.mjs` covers the token checks and both commands.
 - The old Office 365 "Incoming webhook" connectors are retired by Microsoft, so only Workflows
   (Power Automate) URLs are accepted.
 
@@ -63,3 +72,5 @@ does not cover it. The package is otherwise Store-shaped (privacy/terms URLs, ic
 4. Add to a meeting: side panel shows the app at 320 px width.
 5. Connect a Workflows URL, press "Send test message", then complete a task: a card appears.
 6. Outlook on the web › More apps › MK Prod: the same personal app.
+7. In a chat, Apps (＋) › MK Prod › Share an MK Prod task: pick a task, the card appears in the message box; send it, Open in MK Prod opens the task.
+8. On any message: ⋯ › More actions › Create MK Prod task: the window shows the message, Create task adds it to the list and Teams confirms.
