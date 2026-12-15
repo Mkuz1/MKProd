@@ -9,3 +9,13 @@
 
 /share/*
   X-Frame-Options: DENY
+
+# Office add-in panes (Outlook, Excel; manifests in /office/*.xml). Office.js must load from
+# Microsoft's CDN, and Office on the web frames the pane from many Microsoft domains, so these
+# paths may be framed by any https page. That is safe for sessions: the cookie is SameSite=Strict
+# and the in-frame token lives in storage partitioned by the top-level site, so a page that is not
+# Office gets a signed-out app.
+/office/*
+  ! Content-Security-Policy
+  ! Cross-Origin-Opener-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://appsforoffice.microsoft.com https://*.office.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https:

@@ -1,13 +1,13 @@
-name: Teams app
+name: Teams and Office apps
 
 # Checks the Microsoft Teams app package in teams/ against Microsoft's manifest schema and
 # builds MK-Prod-Teams-<version>.zip. On main it also publishes the zip as GitHub release
 # teams-v<version> (once per version), so people and Teams admins can download and upload it.
 on:
   push:
-    paths: ['teams/**', '.github/workflows/teams.yml']
+    paths: ['teams/**', 'web/public/office/**', '.github/workflows/teams.yml']
   pull_request:
-    paths: ['teams/**', '.github/workflows/teams.yml']
+    paths: ['teams/**', 'web/public/office/**', '.github/workflows/teams.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,9 @@ jobs:
         run: |
           npm i --no-save --silent ajv@8 ajv-formats@3 @microsoft/app-manifest
           node validate.mjs .
+      - name: Validate Office add-in manifests (Outlook, Excel)
+        run: |
+          for m in web/public/office/*.xml; do npx --yes office-addin-manifest validate "$m"; done
       - name: Build package
         id: build
         run: echo "zip=$(teams/build.sh)" >> "$GITHUB_OUTPUT"

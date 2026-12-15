@@ -18,6 +18,7 @@ import {
 import { SharePage } from './pages/Share';
 import { AppsPage } from './pages/Apps';
 import { AgentTasksPage } from './pages/AgentTasks';
+import { OfficePanel } from './pages/OfficePanel';
 import { useInstallPrompt } from './pwa';
 
 const USER_KEY = 'mkprod.user';
@@ -356,6 +357,7 @@ function Workspace({ session, workspace, onSwitch, onSwitchTo, onSignOut }: { se
       <Shell onSwitch={onSwitch} onSwitchTo={onSwitchTo} onSignOut={onSignOut}>
         <Page route={route} />
       </Shell>
+      <OfficePanel />
       {task && <TaskDrawer id={task} onClose={() => openTask()} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
       <UpdateBar />

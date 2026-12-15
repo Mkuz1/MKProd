@@ -488,3 +488,9 @@ kbd { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2p
   .search-box { min-width: 0; flex: 1; }
   .team-grid { grid-template-columns: 1fr; }
 }
+
+/* Office add-in panes (Outlook, Excel): MK Prod's helper dock at the bottom of the pane. */
+.office-dock { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 60; padding: 10px 12px; border-radius: 14px; background: var(--panel-solid, var(--panel)); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.office-dock .office-bar { gap: 6px; padding-right: 26px; }
+.office-hide { position: absolute; top: 6px; right: 6px; }
+.office-show { position: fixed; right: 8px; bottom: 8px; z-index: 60; box-shadow: var(--shadow); }
