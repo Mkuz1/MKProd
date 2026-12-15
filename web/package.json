@@ -11,6 +11,7 @@
     "types": "wrangler types"
   },
   "dependencies": {
+    "@microsoft/teams-js": "^2.60.0",
     "chart.js": "^4.5.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

@@ -6,6 +6,12 @@ import { addDays, priorityOf, startOfDay } from './model';
 import type { SyncEngine } from './sync';
 
 export interface Notice { to: ID; type: string; subject: string; lines: string[]; generic: string; dedupe: string }
+/**
+ * A post for the workspace's Microsoft Teams channel (if an admin connected one). `generic` is a
+ * verb phrase without names or titles ("completed a task"); the server puts the sender's name in
+ * front. `title` and `lines` carry details and are only used when the admin allowed details.
+ */
+export interface ChannelPost { kind: string; title: string; lines: string[]; generic: string; dedupe: string }
 
 const UPDATE_WINDOW = 15 * 60_000;
 const CONTRACT_THRESHOLDS = [60, 30, 14, 7, 1];
@@ -178,4 +184,46 @@ export function digestNotices(e: SyncEngine, canApprove: (o: Order, member: ID) 
       generic: 'Your weekly MK Prod summary is ready; open the app to see it.', dedupe: `digest:${week}:${m.id}` });
   }
   return out;
+}
+
+/** Teams channel posts for this browser's own change to a task (see ChannelPost). */
+export function taskChannelPosts(e: SyncEngine, before: Task | undefined, t: Task): ChannelPost[] {
+  if (t.trashedAt || t.archived) return [];
+  const actor = e.session.user.name || e.session.user.email;
+  const list = e.get('lists', t.listId);
+  const place = list?.name ?? 'a list';
+  const space = e.get('spaces', list?.spaceId);
+  const status = (id: ID) => space?.statuses.find((s) => s.id === id);
+  const names = (ids: ID[]) => ids.map((id) => e.members.find((m) => m.id === id)?.name).filter(Boolean).join(', ');
+  const extra: string[] = [];
+  if (t.dueDate) extra.push(`Due ${day(t.dueDate)}`);
+  if (t.priority) extra.push(`Priority: ${priorityOf(t.priority).label}`);
+  const meta = extra.length ? [extra.join(' · ')] : [];
+  const key = (k: string) => `${t.id}:${k}:${bucket()}`;
+  if (!before) {
+    if (t.parentId) return [];
+    const who = t.assigneeIds.length ? [`Assigned to ${names(t.assigneeIds)}`] : [];
+    return [{ kind: 'taskCreated', title: `${actor} added "${t.title}" to ${place}`, lines: [...who, ...meta], generic: 'added a task', dedupe: key('new') }];
+  }
+  const out: ChannelPost[] = [];
+  if (before.statusId !== t.statusId) {
+    const s = status(t.statusId);
+    const done = s?.kind === 'done' || s?.kind === 'closed';
+    out.push(done
+      ? { kind: 'taskCompleted', title: `${actor} completed "${t.title}"`, lines: [`In ${place}`], generic: 'completed a task', dedupe: key(`st:${t.statusId}`) }
+      : { kind: 'taskStatus', title: `${actor} moved "${t.title}" to ${s?.name ?? 'another status'}`, lines: [`In ${place}`], generic: 'changed the status of a task', dedupe: key(`st:${t.statusId}`) });
+  }
+  const added = t.assigneeIds.filter((a) => !before.assigneeIds.includes(a));
+  if (added.length) out.push({ kind: 'taskAssigned', title: `${actor} assigned "${t.title}" to ${names(added) || 'a teammate'}`, lines: [`In ${place}`, ...meta], generic: 'assigned a task', dedupe: key(`as:${added.join(',')}`) });
+  const old = new Set(before.comments.map((c) => c.id));
+  const fresh = t.comments.filter((c) => !old.has(c.id) && c.authorId === e.me);
+  if (fresh.length) out.push({ kind: 'taskComment', title: `${actor} commented on "${t.title}"`, lines: [fresh[fresh.length - 1].text.slice(0, 300)], generic: 'commented on a task', dedupe: `comment:${fresh[fresh.length - 1].id}` });
+  return out;
+}
+
+/** Teams channel post when an order changes status (approved, rejected, ordered, ...). */
+export function orderChannelPosts(e: SyncEngine, before: Order | undefined, o: Order): ChannelPost[] {
+  if (!before || before.status === o.status) return [];
+  const actor = e.session.user.name || e.session.user.email;
+  return [{ kind: 'orderStatus', title: `Order #${o.number} "${o.title}" is now ${o.status}`, lines: [`Changed by ${actor}`], generic: 'changed the status of an order', dedupe: `order:${o.id}:${o.status}` }];
 }

@@ -242,7 +242,12 @@ check('me: no password hash, salt or secrets in the response', !/pw_hash|pw_salt
 const page = await fetch(BASE + '/');
 const ph = (k) => page.headers.get(k) ?? '';
 check('site: CSP without unsafe-inline scripts', ph('content-security-policy').includes("script-src 'self'") && !ph('content-security-policy').includes("script-src 'self' 'unsafe-inline'"));
-check('site: frame-ancestors none + X-Frame-Options DENY', ph('content-security-policy').includes("frame-ancestors 'none'") && ph('x-frame-options') === 'DENY');
+// Framing: only MK Prod itself and Microsoft Teams / Outlook / Microsoft 365 (the Teams tab) may frame the app.
+const fa = (ph('content-security-policy').match(/frame-ancestors ([^;]+)/)?.[1] ?? '').trim().split(/\s+/);
+check('site: frame-ancestors only self + Microsoft 365 hosts', fa[0] === "'self'" && fa.length > 1 && fa.slice(1).every((h) => /^https:\/\/(\*\.)?([a-z0-9-]+\.)*(microsoft\.com|cloud\.microsoft|microsoft365\.com|office\.com|office365\.com)$/.test(h)) && !fa.includes('*'), fa.join(' '));
+check('site: no X-Frame-Options on the app (it would block the Teams tab)', ph('x-frame-options') === '');
+const sharePage = await fetch(BASE + '/share/00000000-0000-0000-0000-000000000000');
+check('supplier share page cannot be framed', (sharePage.headers.get('x-frame-options') ?? '') === 'DENY');
 check('site: Permissions-Policy and COOP', ph('permissions-policy').includes('camera=()') && ph('cross-origin-opener-policy') === 'same-origin');
 r = await call('GET', '/api/does-not-exist', null, owner.token);
 check('unknown API route → 404 JSON', r.status === 404 && r.json.error);
