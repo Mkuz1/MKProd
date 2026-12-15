@@ -8,7 +8,9 @@ const path = require('path');
 const APP_URL = process.env.MKPROD_URL || 'https://mkprod.mk-uz02.workers.dev/';
 const ORIGIN = new URL(APP_URL).origin;
 
-app.setAppUserModelId('com.mkoussa.mkprod'); // Windows notifications show "MK Prod", not "electron"
+// Windows notifications show "MK Prod", not "electron". The Microsoft Store copy (MSIX) already has
+// its own identity from the package, and a different id there would break its notifications.
+if (!process.windowsStore) app.setAppUserModelId('com.mkoussa.mkprod');
 
 // One window only: a second launch focuses the existing one.
 if (!app.requestSingleInstanceLock()) app.quit();

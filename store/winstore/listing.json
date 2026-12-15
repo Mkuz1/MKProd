@@ -1,0 +1,69 @@
+{
+  "common": {
+    "storeId": "9N4H7T6R6NVT",
+    "identity": "MKOUSSA.MKProd",
+    "category": "Productivity",
+    "secondaryCategory": "Business",
+    "usesPersonalInfo": true,
+    "privacyUrl": "https://mkprod.pages.dev/privacy",
+    "website": "https://mkprod.pages.dev",
+    "copyright": "© 2026 MK Apps",
+    "developedBy": "MK Apps"
+  },
+  "locales": {
+    "en-us": {
+      "title": "MK Prod",
+      "shortDescription": "Plan projects, approve purchase orders, and track budgets and contracts in one team workspace that is encrypted on your device.",
+      "description": "MK Prod is one workspace for your projects and your purchasing. A task, the order it needs and the budget line that pays for it stay connected, so the whole team sees the same picture.\n\nSee the same work eleven ways: List, Board, Calendar, Gantt with critical path and baselines, Table with formulas and totals, Chart, Workload, Team, Activity, Mind Map and Form. Save any view, shared or private.\n\nBuy with control. Raise purchase orders and expenses, run approval chains per entity, add an extra sign-off for unbudgeted spend, and delegate while someone is away. Send suppliers an encrypted link that expires: they confirm, decline or ask a question without an account, and the reply lands on the order.\n\nBudgets that show what is left. Split budgets into line items and watch spent, committed and pending update as each order moves. Contracts never lapse quietly, with reminders 60, 30, 14, 7 and 1 day before they end.\n\nBuilt so even we cannot read it. Encryption happens on your device; the server stores ciphertext. Optional authenticator sign-in, roles for owner, admin, member and viewer, invite codes, and keys that rotate when someone leaves.\n\nThe Windows app is your workspace in its own window, with Start-menu entry, taskbar icon and desktop notifications. Create a free workspace in the app or on the web, and it syncs within seconds with the Mac, iPhone, Android and web apps.",
+      "features": [
+        "11 views: List, Board, Calendar, Gantt, Table, Chart, Workload, Team, Activity, Mind Map, Form",
+        "Gantt with critical path and baselines",
+        "Purchase orders and expenses with approval chains",
+        "Budgets split into line items: spent, committed, pending",
+        "Supplier links: replies without an account",
+        "Contract register with renewal reminders",
+        "End-to-end encryption on your device",
+        "Roles, invite codes and optional authenticator sign-in",
+        "Desktop notifications and its own window",
+        "Syncs with Mac, iPhone, Android and the web"
+      ],
+      "keywords": ["project management", "purchase orders", "budget tracking", "gantt chart", "procurement", "kanban board", "team tasks"]
+    },
+    "ar-sa": {
+      "title": "MK Prod",
+      "shortDescription": "خطّط المشاريع، ووافق على أوامر الشراء، وتابع الميزانيات والعقود في مساحة عمل واحدة لفريقك، مشفّرة على جهازك.",
+      "description": "MK Prod مساحة عمل واحدة لمشاريعك ومشترياتك. المهمة، والطلب الذي تحتاجه، وبند الميزانية الذي يموّله تبقى مترابطة، فيرى الفريق كله الصورة نفسها.\n\nاعرض العمل نفسه بإحدى عشرة طريقة: قائمة، ولوحة، وتقويم، ومخطط غانت مع المسار الحرج وخطوط الأساس، وجدول بالصيغ والمجاميع، ومخطط بياني، وعبء العمل، والفريق، والنشاط، والخريطة الذهنية، والنموذج. احفظ أي عرض، مشتركًا أو خاصًا.\n\nاشترِ بتحكّم. أنشئ أوامر الشراء والمصروفات، وطبّق سلاسل موافقة لكل جهة، وأضف موافقة إضافية للإنفاق غير المدرج في الميزانية، وفوّض غيرك أثناء الغياب. أرسل للمورّد رابطًا مشفّرًا ينتهي صلاحيته: يؤكد أو يرفض أو يسأل دون حساب، ويصل الرد إلى الطلب.\n\nميزانيات تُظهر ما تبقّى. قسّم الميزانية إلى بنود وتابع المصروف والملتزم به والمعلّق مع كل طلب. ولا تنتهي العقود بصمت، مع تذكيرات قبل 60 و30 و14 و7 أيام ويوم واحد.\n\nمصمّم بحيث لا نستطيع نحن قراءته. يتم التشفير على جهازك، والخادم يخزّن نصًا مشفّرًا فقط. تسجيل دخول اختياري بتطبيق المصادقة، وأدوار المالك والمسؤول والعضو والمشاهد، ورموز دعوة، ومفاتيح تتجدد عند مغادرة أحد الأعضاء.\n\nتطبيق Windows هو مساحة عملك في نافذتها الخاصة، مع قائمة ابدأ وأيقونة شريط المهام وإشعارات سطح المكتب. أنشئ مساحة عمل مجانية في التطبيق أو على الويب، وتتم المزامنة خلال ثوانٍ مع تطبيقات Mac وiPhone وAndroid والويب.",
+      "features": [
+        "11 عرضًا: قائمة، لوحة، تقويم، غانت، جدول، مخطط، عبء العمل، الفريق، النشاط، خريطة ذهنية، نموذج",
+        "مخطط غانت مع المسار الحرج وخطوط الأساس",
+        "أوامر الشراء والمصروفات مع سلاسل الموافقة",
+        "ميزانيات مقسّمة إلى بنود: مصروف، ملتزم به، معلّق",
+        "روابط للمورّدين: رد دون حساب",
+        "سجل العقود مع تذكيرات التجديد",
+        "تشفير كامل على جهازك",
+        "أدوار ورموز دعوة وتسجيل دخول اختياري بتطبيق المصادقة",
+        "إشعارات سطح المكتب ونافذة خاصة",
+        "مزامنة مع Mac وiPhone وAndroid والويب"
+      ],
+      "keywords": ["إدارة المشاريع", "أوامر الشراء", "متابعة الميزانية", "مخطط غانت", "المشتريات", "project management", "مهام الفريق"]
+    },
+    "fr-fr": {
+      "title": "MK Prod",
+      "shortDescription": "Planifiez vos projets, approuvez les bons de commande, suivez budgets et contrats dans un espace d'équipe chiffré sur votre appareil.",
+      "description": "MK Prod réunit vos projets et vos achats dans un seul espace. Une tâche, la commande dont elle a besoin et la ligne budgétaire qui la finance restent liées : toute l'équipe voit la même chose.\n\nOnze vues du même travail : Liste, Tableau, Calendrier, Gantt avec chemin critique et références, Table avec formules et totaux, Graphique, Charge, Équipe, Activité, Carte mentale et Formulaire. Enregistrez n'importe quelle vue, partagée ou privée.\n\nAchetez sous contrôle. Bons de commande et dépenses, circuits d'approbation par entité, validation supplémentaire pour les dépenses hors budget, délégation pendant les absences. Envoyez au fournisseur un lien chiffré qui expire : il confirme, refuse ou pose une question sans compte, et la réponse arrive sur la commande.\n\nDes budgets qui montrent ce qui reste. Découpez-les en lignes et suivez dépensé, engagé et en attente à chaque étape. Les contrats n'expirent jamais en silence, avec des rappels 60, 30, 14, 7 et 1 jour avant la fin.\n\nConçu pour que même nous ne puissions pas le lire. Le chiffrement se fait sur votre appareil ; le serveur ne stocke que des données chiffrées. Connexion par application d'authentification en option, rôles propriétaire, admin, membre et lecteur, codes d'invitation, et clés renouvelées quand quelqu'un part.\n\nL'application Windows ouvre votre espace dans sa propre fenêtre, avec menu Démarrer, icône dans la barre des tâches et notifications. Créez un espace gratuit dans l'application ou sur le web ; il se synchronise en quelques secondes avec Mac, iPhone, Android et le web.",
+      "features": [
+        "11 vues : Liste, Tableau, Calendrier, Gantt, Table, Graphique, Charge, Équipe, Activité, Carte mentale, Formulaire",
+        "Gantt avec chemin critique et références",
+        "Bons de commande et dépenses avec circuits d'approbation",
+        "Budgets par lignes : dépensé, engagé, en attente",
+        "Liens fournisseurs : réponse sans compte",
+        "Registre des contrats avec rappels de renouvellement",
+        "Chiffrement de bout en bout sur votre appareil",
+        "Rôles, codes d'invitation et authentification en option",
+        "Notifications de bureau et fenêtre dédiée",
+        "Synchronisé avec Mac, iPhone, Android et le web"
+      ],
+      "keywords": ["gestion de projet", "bons de commande", "suivi budget", "diagramme de gantt", "achats", "kanban", "tâches équipe"]
+    }
+  }
+}

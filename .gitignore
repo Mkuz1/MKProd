@@ -22,3 +22,8 @@ backups/
 .DS_Store
 
 # Competitive research notes (never shipped)
+
+# Microsoft Store tiles (made by tools/winstore_assets.py)
+desktop/build/appx/
+desktop/dist/
+desktop/node_modules/

@@ -1,0 +1,125 @@
+# Microsoft Store: builds the Windows app (desktop/) as an MSIX package (identity MKOUSSA.MKProd, Store ID
+# 9N4H7T6R6NVT; the Store signs it). Run it by hand, or change store/winstore/BUILD.
+#
+# Outputs: the "winstore" artifact, and the same files (package in 95 MB parts + the Store screenshots from
+# store/winstore/screenshots, made by tools/winstore_screens.py) on the "winstore-<version>" branch of
+# this repo, where Partner Center in the browser can fetch them. Delete that branch once the
+# submission is in.
+#
+# Sending to the Store (tools/msstore_submit.py, secrets MSSTORE_TENANT_ID / MSSTORE_CLIENT_ID /
+# MSSTORE_CLIENT_SECRET of the Partner Center Entra app "MK Store Upload"):
+# - run by hand with "submit" ticked, or put [store-submit] in the commit message that changes BUILD:
+#   the new package replaces the old one in a new submission (same listing) and goes to certification.
+# - [store-check] in a commit message that changes store/winstore/CHECK only signs in and prints the
+#   app's state (no build).
+name: Windows Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Send the new package to the Store for certification
+        type: boolean
+        default: false
+  push:
+    branches: [main, "claude/**"]
+    paths: ["store/winstore/BUILD", "store/winstore/CHECK"]
+
+permissions:
+  contents: read
+
+env:
+  STORE_ID: 9N4H7T6R6NVT
+
+jobs:
+  check:
+    if: contains(github.event.head_commit.message, '[store-check]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sign in to the Store API and show the app's state
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: python3 tools/msstore_submit.py check "$STORE_ID"
+
+  msix:
+    if: ${{ !contains(github.event.head_commit.message, '[store-check]') }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build the MSIX package
+        shell: bash
+        run: |
+          pip install --quiet pillow
+          V=$(tr -d '[:space:]' < ../VERSION)
+          npm version "$V" --no-git-tag-version --allow-same-version
+          npm install --no-audit --no-fund
+          npm run dist:store
+          ls -l dist/*.appx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winstore-msix
+          path: desktop/dist/*.appx
+          retention-days: 7
+
+  publish:
+    needs: msix
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: winstore-msix
+          path: in
+      - name: Put the package and screenshots on branch winstore-<version>
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d '[:space:]' < VERSION)
+          mkdir -p out/package
+          # GitHub refuses files over 100 MB: the package goes up in 95 MB parts, joined in order.
+          split -b 95m -d in/*.appx "out/package/MK-Prod-$V.appx.part"
+          sha256sum in/*.appx | cut -d' ' -f1 > "out/package/MK-Prod-$V.appx.sha256"
+          cp -r store/winstore/screenshots out/screenshots
+          ls -lR out
+          cd out
+          git init -q && git checkout -q -b "winstore-$V" && git add .
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Microsoft Store files for MK Prod $V"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "winstore-$V"
+          echo "pushed to branch winstore-$V"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winstore
+          path: out
+          retention-days: 14
+
+  submit:
+    needs: msix
+    if: inputs.submit || contains(github.event.head_commit.message, '[store-submit]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: winstore-msix
+          path: in
+      - name: Send the package to the Microsoft Store for certification
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: python3 tools/msstore_submit.py submit "$STORE_ID" "$(ls in/*.appx | head -1)"

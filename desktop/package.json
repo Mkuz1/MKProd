@@ -9,7 +9,8 @@
   "scripts": {
     "start": "electron .",
     "build:win": "electron-builder --win --x64",
-    "build:win:portable": "electron-builder --win portable --x64"
+    "build:win:portable": "electron-builder --win portable --x64",
+    "dist:store": "python3 ../tools/winstore_assets.py && electron-builder --win appx --x64 --publish never"
   },
   "devDependencies": {
     "electron": "38.2.1",
@@ -55,6 +56,21 @@
     },
     "portable": {
       "artifactName": "MK-Prod-${version}-portable.exe"
+    },
+    "appx": {
+      "identityName": "MKOUSSA.MKProd",
+      "publisher": "CN=2831AD8F-4C5D-4819-B3C6-C0668A097CEA",
+      "publisherDisplayName": "MKOUSSA",
+      "applicationId": "MKProd",
+      "displayName": "MK Prod",
+      "backgroundColor": "transparent",
+      "showNameOnTiles": false,
+      "languages": [
+        "en-US",
+        "ar-SA",
+        "fr-FR"
+      ],
+      "artifactName": "MK-Prod-Store.${ext}"
     }
   }
 }
