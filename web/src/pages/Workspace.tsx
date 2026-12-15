@@ -4,6 +4,7 @@ import { Avatar, Empty, Markdown, Modal, Seg, isClosed, member, useApp } from '.
 import { fingerprint, newRecoveryCode, passwordKeys, randomPassword, recoveryKeys, sealScalar, unlockKeyPair } from '../crypto';
 import { api } from '../sync';
 import { DeleteAccountCard, DevicesCard, SecurityLogCard, TwoFactorCard, WorkspaceGovernanceCard } from './Security';
+import { TeamsChannelCard } from './TeamsChannel';
 
 // ---------------------------------------------------------------- Docs
 
@@ -281,6 +282,7 @@ export function TeamPage() {
         <p className="small muted">Invites need the one-time code; knowing the email isn't enough. Each person's key fingerprint should match what they see on their own device.</p>
       </div>
       {engine.role === 'owner' && <WorkspaceGovernanceCard requireMfa={requireMfa} lockedAt={lockedAt} onChanged={() => { load(); engine.sync(); }} onDeleted={leaveToPicker} />}
+      {engine.isAdmin && <TeamsChannelCard />}
       {engine.isAdmin && <SecurityLogCard scope="workspace" />}
       {account && <TwoFactorCard enabled={account.totpEnabled} backupCodesLeft={account.backupCodesLeft} onChange={() => { load(); engine.sync(); }} />}
       <DevicesCard />

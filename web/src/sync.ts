@@ -8,7 +8,7 @@ import {
   Bytes, decryptRecord, encryptRecord, importWorkspaceKey, isEncrypted, newWorkspaceKey, open, openBytes, personalKey, seal, sealBytes,
   unwrapWorkspaceKey, wrapWorkspaceKey,
 } from './crypto';
-import { Notice, contractNotices, digestNotices, isoWeek, orderNotices, taskNotices } from './notices';
+import { ChannelPost, Notice, contractNotices, digestNotices, isoWeek, orderChannelPosts, orderNotices, taskChannelPosts, taskNotices } from './notices';
 
 export interface SessionUser { id: ID; email: string; name: string; color: string; publicKey?: string | null; encPrivateKey?: string | null; emailVerified?: boolean; totpEnabled?: boolean }
 export interface Session { user: SessionUser; privateKey: CryptoKey }
@@ -23,16 +23,38 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public body: Record<string, unknown> = {}) { super(message); }
 }
 
-/** Same-origin JSON call. The session travels in an HttpOnly cookie; X-MKProd blocks CSRF. */
+// ---------------------------------------------------------------- embedded (Microsoft Teams / Outlook tabs)
+// Inside another site's frame the browser drops our SameSite=Strict cookie (and Teams' WebView
+// blocks third-party cookies), so there the session travels as a bearer token instead. The
+// token is kept in this frame's own (partitioned) storage and never leaves this origin.
+
+const TOKEN_KEY = 'mkprod.token';
+/** True when MK Prod runs inside another page's frame, such as a Microsoft Teams tab. */
+export const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
+const AUTH_PATHS = ['/api/auth/login', '/api/auth/signup', '/api/auth/mfa', '/api/auth/recover/finish'];
+const storedToken = () => { try { return EMBEDDED ? localStorage.getItem(TOKEN_KEY) : null; } catch { return null; } };
+export function forgetToken() { try { localStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ } }
+/** Authorization header for the current session, when it is a bearer token (embedded mode). */
+export function authHeaders(): Record<string, string> {
+  const t = storedToken();
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
+
+/** Same-origin JSON call. The session travels in an HttpOnly cookie (or, embedded, a bearer token); X-MKProd blocks CSRF. */
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; bearer?: string } = {}): Promise<T> {
+  const isAuth = EMBEDDED && AUTH_PATHS.includes(path);
+  const body = isAuth && opts.body && typeof opts.body === 'object' ? { ...(opts.body as object), wantToken: true } : opts.body;
+  const bearer = opts.bearer ?? storedToken();
   const res = await fetch(path, {
     method: opts.method ?? (opts.body ? 'POST' : 'GET'),
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-MKProd': '1', ...(opts.bearer ? { Authorization: `Bearer ${opts.bearer}` } : {}) },
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    headers: { 'Content-Type': 'application/json', 'X-MKProd': '1', ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, json.error ?? `HTTP ${res.status}`, json);
+  if (isAuth && typeof json.token === 'string') { try { localStorage.setItem(TOKEN_KEY, json.token); } catch { /* storage blocked */ } delete json.token; }
+  if (EMBEDDED && path === '/api/auth/logout') forgetToken();
   return json as T;
 }
 
@@ -361,14 +383,14 @@ export class SyncEngine {
     const sealed = await sealBytes(k.key, bytes, `${this.workspace.id}|file|${fileId}`);
     const res = await fetch(`/api/workspaces/${this.workspace.id}/files/${fileId}`, {
       method: 'PUT', credentials: 'same-origin', body: sealed,
-      headers: { 'Content-Type': 'application/octet-stream', 'X-MKProd': '1', 'X-Key-Version': String(this.keyVersion) },
+      headers: { 'Content-Type': 'application/octet-stream', 'X-MKProd': '1', 'X-Key-Version': String(this.keyVersion), ...authHeaders() },
     });
     if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? `HTTP ${res.status}`);
     return { fileId, size: bytes.length };
   }
 
   async downloadFile(fileId: ID): Promise<Bytes> {
-    const res = await fetch(`/api/workspaces/${this.workspace.id}/files/${fileId}`, { credentials: 'same-origin' });
+    const res = await fetch(`/api/workspaces/${this.workspace.id}/files/${fileId}`, { credentials: 'same-origin', headers: authHeaders() });
     if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? `HTTP ${res.status}`);
     const version = Number(res.headers.get('X-Key-Version')) || this.keyVersion;
     const k = this.keys.get(version);
@@ -405,6 +427,7 @@ export class SyncEngine {
         if (this.forcePushAll) { this.last.clear(); this.forcePushAll = false; }
         const rows = await this.dirtyRows();
         const notices = previous.size ? this.emailNotices(rows, previous) : [];
+        const posts = previous.size ? this.channelPosts(rows, previous) : [];
         let batch: Row[] = [];
         let size = 0;
         for (const row of rows) {
@@ -414,7 +437,7 @@ export class SyncEngine {
           size += n;
         }
         if (batch.length) await this.exchange(batch);
-        this.sendNotices([...notices, ...this.dueContractNotices(), ...this.dueDigestNotices()]);
+        this.sendNotices([...notices, ...this.dueContractNotices(), ...this.dueDigestNotices()], posts);
         this.checkReminders();
       } else {
         this.revertLocalEdits();
@@ -600,6 +623,20 @@ export class SyncEngine {
     return out;
   }
 
+  /** Posts for the workspace's Teams channel; the server drops them when no channel is connected. */
+  private channelPosts(rows: (Row & { plain?: string })[], previous: Map<string, string>): ChannelPost[] {
+    const out: ChannelPost[] = [];
+    for (const r of rows) {
+      if (r.deleted || !r.plain || (r.kind !== 'tasks' && r.kind !== 'orders')) continue;
+      const oldRaw = previous.get(`${r.kind}/${r.id}`);
+      const before = oldRaw ? JSON.parse(oldRaw) : undefined;
+      const now = JSON.parse(r.plain);
+      if (r.kind === 'tasks') out.push(...taskChannelPosts(this, before, now));
+      else out.push(...orderChannelPosts(this, before, now));
+    }
+    return out.slice(0, 20);
+  }
+
   private dueContractNotices(): Notice[] {
     if (Date.now() - this.lastContractCheck < 6 * 3600_000) return [];
     this.lastContractCheck = Date.now();
@@ -618,9 +655,14 @@ export class SyncEngine {
     return digestNotices(this, (o, m) => this.approvalCheck!(o, m));
   }
 
-  private sendNotices(notices: Notice[]) {
+  private sendNotices(notices: Notice[], channel: ChannelPost[] = []) {
+    if (!notices.length && channel.length) {
+      api(`/api/workspaces/${this.workspace.id}/notify`, { body: { notices: [], channel } })
+        .catch((e) => console.warn('Teams posts not sent:', (e as Error).message));
+      return;
+    }
     for (let i = 0; i < notices.length; i += 50) {
-      api(`/api/workspaces/${this.workspace.id}/notify`, { body: { notices: notices.slice(i, i + 50) } })
+      api(`/api/workspaces/${this.workspace.id}/notify`, { body: { notices: notices.slice(i, i + 50), ...(i === 0 && channel.length ? { channel } : {}) } })
         .catch((e) => console.warn('Email notices not sent:', (e as Error).message));
     }
   }
