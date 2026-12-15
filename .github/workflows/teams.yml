@@ -1,0 +1,43 @@
+name: Teams app
+
+# Checks the Microsoft Teams app package in teams/ against Microsoft's manifest schema and
+# builds MK-Prod-Teams-<version>.zip. On main it also publishes the zip as GitHub release
+# teams-v<version> (once per version), so people and Teams admins can download and upload it.
+on:
+  push:
+    paths: ['teams/**', '.github/workflows/teams.yml']
+  pull_request:
+    paths: ['teams/**', '.github/workflows/teams.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Validate manifest
+        working-directory: teams
+        run: |
+          npm i --no-save --silent ajv@8 ajv-formats@3 @microsoft/app-manifest
+          node validate.mjs .
+      - name: Build package
+        id: build
+        run: echo "zip=$(teams/build.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teams-app
+          path: teams/${{ steps.build.outputs.zip }}
+      - name: Publish release (main only, once per version)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./teams/manifest.json').version")
+          if gh release view "teams-v$V" >/dev/null 2>&1; then echo "teams-v$V already published"; exit 0; fi
+          gh release create "teams-v$V" "teams/${{ steps.build.outputs.zip }}" --title "MK Prod for Microsoft Teams $V" \
+            --notes "Upload this zip in Microsoft Teams: Apps › Manage your apps › Upload an app (or ask your Teams admin to add it for the organisation). See teams/README.md."

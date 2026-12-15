@@ -1,6 +1,6 @@
 # MK Prod: project status
 
-_Source of truth for this app's claude.ai chat. As of 2026-12-02._
+_Source of truth for this app's claude.ai chat. As of 2026-12-15._
 
 Team workspace for tasks, budgets, orders and contracts (project management + procurement), end-to-end encrypted, one data set on every platform.
 
@@ -15,11 +15,13 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Landing page | **https://mkprod.pages.dev** (`landing/`, deploys via `pages.yml` to Pages project `mkprod`) |
 | App Store / Play | Not listed. iPhone is sideload IPA / TestFlight once Apple secrets are set |
 | Microsoft Store | **In certification** (submitted 2026-12-15, 1.5.0 x64 appx, free, Productivity/Business, rated 12+ because team members chat): name "MK Prod" reserved, Store ID 9N4H7T6R6NVT, identity `MKOUSSA.MKProd`, publisher MKOUSSA. The direct Windows installer and portable exe stay |
+| Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.0.0` once merged) |
 
 ## Recent changes
 
 - 2026-12-15: **Microsoft Store**: `windows-store.yml` builds the desktop app as an MSIX (`npm run dist:store` in `desktop/`, appx settings in `desktop/package.json`, tiles from `tools/winstore_assets.py`; the Store copy keeps its package identity for notifications) and puts it with the Store screenshots on branch `winstore-<version>` for upload (delete after). Submission 1 (1.5.0) sent for certification 2026-12-15 from Partner Center, with testing notes saying reviewers can create a free account in the app; it publishes automatically once certified (https://apps.microsoft.com/detail/9N4H7T6R6NVT). Captioned 2880x1800 screenshots (EN/AR/FR captions, English UI) from a local test copy with a sample workspace: raw captures + capture/seed scripts in `store/winstore/raw/`, framed by `tools/winstore_screens.py`. Listing text `store/winstore/listing.json`. `tools/msstore_submit.py` + the workflow's `submit` input send later versions through the Store API (MSSTORE_* secrets added 2026-12-15).
 - 2026-12-15: Privacy and terms pages (`landing/privacy.html`, `landing/terms.html`) no longer show `{{…}}` placeholders: provider MK Apps (Mohamad Koussa, Sharjah, UAE), contact mohamad@koussa.org, plain availability terms. The Microsoft Store listing links the privacy page.
+- 2026-12-15: **Microsoft Teams app** (`teams/`, manifest 1.24, no bot or Azure needed). Personal app in Teams, Outlook and the Microsoft 365 app; channel, group chat and meeting tabs that open a chosen workspace (`/teams/config`); admins can post task and order updates to a Teams channel through a Teams **Workflows** webhook (Team & account › Microsoft Teams channel). Posts say only who did what kind of thing unless the admin allows titles (E2E data). Web changes: `frame-ancestors` now allows Teams/Outlook/Microsoft 365 (X-Frame-Options removed from the app, kept on supplier links), bearer-token sign-in inside frames, TeamsJS bundled, migration `0008_teams_channel.sql`. API tests: new `Tests/api/teams_channel.mjs`; all suites pass. `teams.yml` validates the manifest and publishes the zip as release `teams-v<version>` on main.
 - 2026-12-13: New workflow `keep-latest-build.yml`: after each build it deletes older copies of the build files (GitHub Actions artifacts) and keeps only the newest of each, so the account's artifact storage quota doesn't fill up again (it was full on 2026-12-13 and blocked uploads; 803 old artifacts, about 22 GB, were deleted across all repos). Also runs weekly and by hand. GitHub releases are not affected.
 - 2026-12-07: **Follow MK Apps** row on the website: icon buttons for the official MK Apps Instagram, Facebook, Threads and TikTok (the accounts connected in MK Publish), under the "More free apps by MK" box; the same links added as `sameAs` on the MK Apps organization in the JSON-LD.
 - 2026-11-27: **Security fixes** from the MK Apps security review. Admin password reset is now limited: only when this workspace is the person's only one, admins can't reset other admins (owner only), nobody resets the owner, two-factor stays on, it is rate-limited and the person gets an email. Windows shell opens only `https:`/`mailto:` links and compares origins exactly. All update/download links now point at `Mkuz1/MKProd` (the Mac updater too).
@@ -36,6 +38,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 ## Open items
 
 - Microsoft Store: once live, add the Microsoft Store badge on mkprod.pages.dev and koussa.net (keep the direct Windows download).
+- **Teams app:** after merge and deploy, upload `MK-Prod-Teams-1.0.0.zip` in Teams (custom app upload must be allowed in the tenant) and run the test checklist in `teams/README.md`. Listing in the Teams Store needs Partner Center's Microsoft 365 and Copilot program (work account + business verification); the current individual Windows developer account doesn't cover it. Mohamad decides.
 - Ship a Mac release so installed copies pick up the new update URL (old ones rely on GitHub's redirect from `mohamdbeam-star/MKProd`; keep that GitHub account so nobody claims the name).
 - Later: sign release files (Ed25519) and verify them in the Mac updater before installing.
 - Old Worker `mkprod.mohamd-beam.workers.dev` is still live: retire it (or redirect) in the `mohamd-beam` Cloudflare account.
@@ -55,4 +58,4 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 - **Mohamad merges pull requests himself** (Claude Code's auto mode on the Mac blocks `gh pr merge`).
 
 ---
-_Last updated 2026-11-27. Update this file with every change to the app._
+_Last updated 2026-12-15. Update this file with every change to the app._

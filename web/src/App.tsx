@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ID, defaultFinanceSettings, newList, newSpace, newTask, uid, PALETTE } from './model';
-import { ApiError, Session, SessionUser, SyncEngine, WorkspaceInfo, api, idbClear, idbGet, idbSet } from './sync';
+import { ApiError, Session, SessionUser, SyncEngine, WorkspaceInfo, api, forgetToken, idbClear, idbGet, idbSet } from './sync';
 import { Bytes, newKeyPair, newRecoveryCode, passwordKeys, recoveryKeys, sealScalar, unlockKeyPair, open as openSealed } from './crypto';
 import { Finance } from './finance';
 import { APP_BUILD, APP_VERSION, reloadToLatest, useUpdateAvailable } from './version';
@@ -44,6 +44,7 @@ export default function App() {
 
   const signOut = useCallback(async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    forgetToken();
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(WS_KEY);
     await idbClear();

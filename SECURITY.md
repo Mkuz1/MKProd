@@ -9,7 +9,7 @@
   - Random 256-bit tokens; the server stores only their SHA-256 hash.
   - On the website the token lives in an `HttpOnly; Secure; SameSite=Strict` cookie that page scripts can't read.
   - In the Mac app it lives in the macOS Keychain.
-- **Hardened web delivery:** HSTS, a strict Content-Security-Policy (no third-party scripts, no inline scripts), clickjacking protection, `no-referrer`, and requests forced over HTTPS by Cloudflare.
+- **Hardened web delivery:** HSTS, a strict Content-Security-Policy (no third-party scripts, no inline scripts), clickjacking protection (only MK Prod itself and Microsoft Teams / Outlook / Microsoft 365, for the Teams tab, may frame the app; supplier links can't be framed at all), `no-referrer`, and requests forced over HTTPS by Cloudflare.
 - **At rest on devices:**
   - **Mac:** FileVault full-disk encryption, plus data files readable only by your macOS user (mode 600). Keys and session are in the Keychain.
   - **Browser:** the offline cache is encrypted with the workspace key, and keys are stored as non-extractable WebCrypto keys.

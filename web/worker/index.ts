@@ -17,6 +17,7 @@
  * sign-in alerts) are composed here because they contain no workspace data.
  */
 import { emailConfigured, escapeHtml, sendMails, type Mail, type SmtpEnv } from './email';
+import { card, cleanPosts, postCard, webhookOk, type ChannelPost } from './teams';
 import { newBackupCodes, newTotpSecret, normBackup, otpauthUrl, verifyTotp } from './totp';
 
 interface Env extends SmtpEnv {
@@ -30,6 +31,8 @@ interface Env extends SmtpEnv {
   AGENT_LOG_TOKEN?: string;
   /** Secret: comma-separated emails of signed-in users who may see the agent task log. */
   AGENT_VIEWERS?: string;
+  /** Local API tests only: a host whose (fake) webhook is accepted besides Microsoft's Workflows hosts. */
+  TEAMS_TEST_HOST?: string;
 }
 
 type Role = 'owner' | 'admin' | 'member' | 'viewer';
@@ -143,7 +146,10 @@ async function route(c: Ctx, url: URL): Promise<Response> {
   if (sub === '/sync' && m === 'POST') return sync(req, env, wsId, user, role, wsRow.key_version);
   if (sub === '/keys' && m === 'POST') return addKeys(c, wsId, user, role);
   if (sub === '/team' && m === 'GET') return team(env, wsId, role);
-  if (sub === '/notify' && m === 'POST') return notify(req, env, wsId, user, role);
+  if (sub === '/notify' && m === 'POST') return notify(c, url, wsId, user, role);
+  if (sub === '/teams' && m === 'GET') { requireAdmin(role); return teamsGet(env, wsId); }
+  if (sub === '/teams' && m === 'PUT') { requireAdmin(role); return teamsPut(c, wsId, user); }
+  if (sub === '/teams/test' && m === 'POST') { requireAdmin(role); return teamsTest(c, url, wsId, user); }
   if (sub === '/security' && m === 'GET') { requireAdmin(role); return securityLog(env, { wsId }); }
   if (sub === '/transfer' && m === 'POST') return transferOwnership(c, wsId, user, role);
   if (sub === '/lock' && m === 'POST') return setLock(c, wsId, user, role);
@@ -1179,11 +1185,14 @@ interface Notice { to: string; type: string; subject: string; lines?: string[]; 
  * workspace; each recipient's preferences decide whether it is sent and whether details
  * (task titles etc.) are included or replaced by the generic line.
  */
-async function notify(req: Request, env: Env, wsId: string, user: User, role: Role): Promise<Response> {
+async function notify(c: Ctx, url: URL, wsId: string, user: User, role: Role): Promise<Response> {
+  const { req, env } = c;
   if (role === 'viewer') throw new HttpError(403, 'Viewers cannot send notifications');
-  const b = await body<{ notices: Notice[] }>(req);
+  const b = await body<{ notices: Notice[]; channel?: ChannelPost[] }>(req);
   const notices = Array.isArray(b.notices) ? b.notices.slice(0, 50) : [];
-  if (!notices.length) return json({ sent: 0, skipped: 0 });
+  const posts = cleanPosts(b.channel);
+  if (posts.length) background(c, teamsForward(env, url, wsId, user, posts));
+  if (!notices.length) return json({ sent: 0, skipped: 0, channel: posts.length });
   if (!emailConfigured(env)) return json({ sent: 0, skipped: notices.length, emailEnabled: false });
   await rateLimit(env, `notify:${user.id}`, 60, 3600);
 
@@ -1233,6 +1242,66 @@ function renderMail(to: string, name: string, subject: string, lines: string[], 
 <p>${escapeHtml(greeting)}</p>${lines.map((l) => `<p style="margin:6px 0">${escapeHtml(l)}</p>`).join('')}
 <p style="color:#8a8f98;font-size:12px;margin-top:20px">${escapeHtml(footer)}</p></div>`;
   return { to, subject: `[MK Prod] ${subject}`, text, html };
+}
+
+// ---------------------------------------------------------------- Microsoft Teams channel posts
+
+interface TeamsRow { teams_webhook: string | null; teams_details: number; name: string }
+const teamsRow = (env: Env, wsId: string) =>
+  env.DB.prepare('SELECT teams_webhook, teams_details, name FROM workspaces WHERE id = ?').bind(wsId).first<TeamsRow>();
+const appLink = (url: URL, wsId: string) => `${url.origin}/?ws=${wsId}`;
+
+/** What the settings card shows. The webhook URL itself is never sent back (it is a capability). */
+async function teamsGet(env: Env, wsId: string): Promise<Response> {
+  const r = await teamsRow(env, wsId);
+  let host = '';
+  try { host = r?.teams_webhook ? new URL(r.teams_webhook).hostname : ''; } catch { /* stored value is always valid */ }
+  return json({ connected: !!r?.teams_webhook, host, details: !!r?.teams_details });
+}
+
+async function teamsPut(c: Ctx, wsId: string, user: User): Promise<Response> {
+  const b = await body<{ webhook?: string | null; details?: boolean }>(c.req);
+  if (b.webhook !== undefined) {
+    const raw = b.webhook === null ? '' : String(b.webhook).trim();
+    if (raw && !webhookOk(raw, c.env.TEAMS_TEST_HOST)) {
+      throw new HttpError(400, 'Paste the URL from a Teams Workflows webhook ("Post to a channel when a webhook request is received"). It starts with https:// and ends in logic.azure.com or powerplatform.com.');
+    }
+    await c.env.DB.prepare('UPDATE workspaces SET teams_webhook = ? WHERE id = ?').bind(raw || null, wsId).run();
+    await logEvent(c, { wsId, actorId: user.id, type: raw ? 'teams_connected' : 'teams_disconnected', detail: raw ? `Teams channel posts on (${new URL(raw).hostname})` : 'Teams channel posts off' });
+  }
+  if (typeof b.details === 'boolean') {
+    await c.env.DB.prepare('UPDATE workspaces SET teams_details = ? WHERE id = ?').bind(b.details ? 1 : 0, wsId).run();
+    await logEvent(c, { wsId, actorId: user.id, type: 'teams_details', detail: b.details ? 'Teams posts include task titles' : 'Teams posts without details' });
+  }
+  return teamsGet(c.env, wsId);
+}
+
+async function teamsTest(c: Ctx, url: URL, wsId: string, user: User): Promise<Response> {
+  await rateLimit(c.env, `teams-test:${wsId}`, 10, 3600);
+  const r = await teamsRow(c.env, wsId);
+  if (!r?.teams_webhook) throw new HttpError(409, 'Connect a Teams channel first');
+  const who = user.name || user.email;
+  const err = await postCard(r.teams_webhook, card({ kind: 'test', title: `${who} connected this channel to MK Prod`, lines: ['Task updates from this workspace will appear here.'], generic: `${who} connected this channel to MK Prod`, dedupe: '' }, true, r.name, appLink(url, wsId)));
+  if (err) throw new HttpError(502, err);
+  return json({ ok: true });
+}
+
+/** Forwards the posts the browser wrote, once each (de-duplicated like the emails). */
+async function teamsForward(env: Env, url: URL, wsId: string, user: User, posts: ChannelPost[]) {
+  const r = await teamsRow(env, wsId);
+  if (!r?.teams_webhook) return;
+  await rateLimit(env, `teams:${wsId}`, 120, 3600);
+  const now = new Date().toISOString();
+  const who = user.name || user.email;
+  for (const p of posts) {
+    const fresh = await env.DB.prepare('INSERT OR IGNORE INTO notify_log (workspace_id, user_id, dedupe, sent_at) VALUES (?, ?, ?, ?)')
+      .bind(wsId, 'teams', `${p.kind}:${p.dedupe || crypto.randomUUID()}`, now).run();
+    if (!fresh.meta.changes) continue;
+    // The browser writes the generic line as a verb phrase ("completed a task"); the server adds the real sender's name.
+    const generic = `${who} ${p.generic}`;
+    const err = await postCard(r.teams_webhook, card({ ...p, generic }, !!r.teams_details, r.name, appLink(url, wsId)));
+    if (err) { console.warn('teams post failed', err); return; }
+  }
 }
 
 // ---------------------------------------------------------------- helpers
