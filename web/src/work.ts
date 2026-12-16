@@ -5,6 +5,7 @@
 import { ID, SavedView, Space, StatusDef, Task, ViewFilter, addDays, iso, startOfDay, uid } from './model';
 import type { SyncEngine } from './sync';
 import { customValue, isComputedField } from './features';
+import { askConfirm } from './dialogs';
 
 const DAY = 86400_000;
 
@@ -73,13 +74,13 @@ export function closeWarnings(engine: SyncEngine, t: Task): string[] {
 
 /**
  * Asks before a status change closes a task that still has open work. Returns false to cancel.
- * The website, Windows, Android and iPhone apps all show the browser's confirm dialog.
+ * Uses the browser's confirm dialog, or MK Prod's own inside Office and Teams (see dialogs.tsx).
  */
-export function confirmStatusChange(engine: SyncEngine, t: Task, statusId: ID): boolean {
+export async function confirmStatusChange(engine: SyncEngine, t: Task, statusId: ID): Promise<boolean> {
   const target = spaceOfTask(engine, t)?.statuses.find((s) => s.id === statusId);
   if (!target || (target.kind !== 'done' && target.kind !== 'closed') || isClosedTask(engine, t)) return true;
   const w = closeWarnings(engine, t);
-  return !w.length || confirm(`Close “${t.title}” anyway?\n\n• ${w.join('\n• ')}`);
+  return !w.length || askConfirm(`Close “${t.title}” anyway?\n\n• ${w.join('\n• ')}`);
 }
 
 // ---------------------------------------------------------------- status history

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BoardItem, BoardItemKind, ID, Whiteboard, newTask, uid } from '../model';
 import { Empty, member, useApp } from '../ui';
+import { askConfirm, askText } from '../dialogs';
 
 const W = 2400, H = 1600;
 const COLORS = ['#FFE27A', '#A7F3D0', '#BFDBFE', '#FBCFE8', '#FED7AA', '#E9D5FF', '#2F3A4A'];
@@ -15,8 +16,8 @@ export function WhiteboardsPage({ id }: { id?: ID }) {
   const { engine, go } = useApp();
   const boards = engine.list('whiteboards').sort((a, b) => a.name.localeCompare(b.name));
   const board = engine.get('whiteboards', id);
-  const create = () => {
-    const name = prompt('Name of the new whiteboard', 'Brainstorm');
+  const create = async () => {
+    const name = await askText('Name of the new whiteboard', 'Brainstorm');
     if (!name?.trim()) return;
     const b: Whiteboard = { id: uid(), name: name.trim(), items: [], connectors: [] };
     engine.put('whiteboards', b);
@@ -156,7 +157,7 @@ function BoardEditor({ board }: { board: Whiteboard }) {
         <span className="mono small" style={{ width: 44, textAlign: 'center' }}>{Math.round(zoom * 100)}%</span>
         <button className="btn sm" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(2)))} aria-label="Zoom in">+</button>
         <button className="btn sm" onClick={() => go('whiteboards')}>All boards</button>
-        {canWrite && <button className="btn sm danger" onClick={() => { if (confirm(`Delete the whiteboard "${board.name}"?`)) { engine.remove('whiteboards', board.id); go('whiteboards'); } }}>Delete board</button>}
+        {canWrite && <button className="btn sm danger" onClick={async () => { if (await askConfirm(`Delete the whiteboard "${board.name}"?`)) { engine.remove('whiteboards', board.id); go('whiteboards'); } }}>Delete board</button>}
       </div>
       {connecting && <div className="small muted">Click another item to connect it to the selected one. Esc cancels.</div>}
       <div className="wb-canvas card" onPointerDown={() => { setSelected(null); setConnecting(null); }}>

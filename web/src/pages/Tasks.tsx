@@ -7,6 +7,7 @@ import { ChartView, FieldsEditor, TaskFields } from './Advanced';
 import { criticalPath, fieldDisplay, isComputedField } from '../features';
 import { ActivityView, CommentsSection, KeyChip, ListsRow, SpaceSettings, TeamView, TimeInStatus, TypeBadge, TypeSelect, ViewState, ViewsBar } from './Work';
 import { DEFAULT_FILTER, assignTaskNumbers, cascadeDates, confirmStatusChange, dayDelta, defaultView, download, inLists, logStatusChange, taskKey, taskTypeOf, toCSV } from '../work';
+import { askConfirm } from '../dialogs';
 
 // ---------------------------------------------------------------- task helpers (mirror Store.swift)
 
@@ -65,10 +66,10 @@ function spawnRecurrence(engine: SyncEngine, t: Task) {
   engine.put('tasks', n);
 }
 
-export function toggleDone(engine: SyncEngine, t: Task) {
+export async function toggleDone(engine: SyncEngine, t: Task) {
   const st = statusesFor(engine, t);
   const target = isClosed(engine, t) ? st[0] : st.find((s) => s.kind === 'done');
-  if (target && confirmStatusChange(engine, t, target.id)) updateTask(engine, t.id, (x) => { x.statusId = target.id; });
+  if (target && await confirmStatusChange(engine, t, target.id)) updateTask(engine, t.id, (x) => { x.statusId = target.id; });
 }
 
 /** Removes a list with every task in it (mirrors Store.deleteList on the Mac). */
@@ -205,7 +206,7 @@ export function InboxPage() {
   const { engine, openTask, go } = useApp();
   return (
     <div className="card">
-      <div className="row"><h2 className="grow">Inbox</h2><button className="btn" onClick={() => engine.markInboxRead()}>Mark all read</button><button className="btn" onClick={() => confirm('Clear all inbox items?') && engine.clearInbox()}>Clear all</button></div>
+      <div className="row"><h2 className="grow">Inbox</h2><button className="btn" onClick={() => engine.markInboxRead()}>Mark all read</button><button className="btn" onClick={async () => { if (await askConfirm('Clear all inbox items?')) engine.clearInbox(); }}>Clear all</button></div>
       <p className="small muted">Synced to all your devices, and private to you: encrypted with your own key, not the workspace key.</p>
       {engine.inbox.length === 0 && <Empty icon="📭" title="Inbox zero" sub="Assignments, mentions, approvals and reminders appear here." />}
       {engine.inbox.map((n) => (
@@ -435,9 +436,9 @@ function buildGroups(engine: SyncEngine, tasks: Task[], by: GroupBy, spaces: Spa
     for (const s of spaces.flatMap((x) => x.statuses)) {
       const g = out.find((x) => x.name === s.name);
       if (g) { g.ids.push(s.id); if (s.wipLimit) g.limit = Math.min(g.limit ?? Infinity, s.wipLimit); }
-      else out.push({ key: s.name, name: s.name, color: s.colorHex, ids: [s.id], tasks: [], limit: s.wipLimit, apply: (t) => {
+      else out.push({ key: s.name, name: s.name, color: s.colorHex, ids: [s.id], tasks: [], limit: s.wipLimit, apply: async (t) => {
         const st = statusesFor(engine, t).find((x) => x.name === s.name);
-        if (st && st.id !== t.statusId && confirmStatusChange(engine, t, st.id)) updateTask(engine, t.id, (x) => { x.statusId = st.id; });
+        if (st && st.id !== t.statusId && await confirmStatusChange(engine, t, st.id)) updateTask(engine, t.id, (x) => { x.statusId = st.id; });
       } });
     }
     for (const g of out) g.tasks = tasks.filter((t) => g.ids.includes(t.statusId));
@@ -830,15 +831,15 @@ function GanttView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: ID) => void 
   const days = Math.max(21, Math.round((end.getTime() - start.getTime()) / 86400000));
   const x = (d: string) => Math.round((startOfDay(new Date(d)).getTime() - start.getTime()) / 86400000) * dayW;
   const slip = (t: Task) => t.baselineDue && t.dueDate ? Math.round((startOfDay(new Date(t.dueDate)).getTime() - startOfDay(new Date(t.baselineDue)).getTime()) / 86400000) : 0;
-  const saveBaseline = () => {
-    if (hasBaseline && !confirm('Replace the saved baseline with the current dates of these tasks?')) return;
+  const saveBaseline = async () => {
+    if (hasBaseline && !await askConfirm('Replace the saved baseline with the current dates of these tasks?')) return;
     for (const t of dated) engine.update('tasks', t.id, (y) => {
       if (y.startDate) y.baselineStart = y.startDate; else delete y.baselineStart;
       if (y.dueDate) y.baselineDue = y.dueDate; else delete y.baselineDue;
     });
     toast(`Baseline saved for ${dated.length} task${dated.length === 1 ? '' : 's'}`);
   };
-  const clearBaseline = () => { if (confirm('Remove the baseline from these tasks?')) for (const t of dated) engine.update('tasks', t.id, (y) => { delete y.baselineStart; delete y.baselineDue; }); };
+  const clearBaseline = async () => { if (await askConfirm('Remove the baseline from these tasks?')) for (const t of dated) engine.update('tasks', t.id, (y) => { delete y.baselineStart; delete y.baselineDue; }); };
   if (!dated.length) return <Empty icon="📊" title="No dated tasks" sub="Give tasks start or due dates to see them on the timeline." />;
   const index = new Map(dated.map((t, i) => [t.id, i]));
   const late = dated.filter((t) => slip(t) > 0).length;
@@ -926,7 +927,7 @@ export function TaskDrawer({ id, onClose }: { id: ID; onClose: () => void }) {
           <textarea className="plain" rows={1} style={{ fontSize: 22, fontWeight: 700, width: '100%', resize: 'none' }} value={t.title} onChange={(e) => up((x) => { x.title = e.target.value; })} />
           <div className="props" style={{ marginTop: 10 }}>
             <span className="k">Status</span>
-            <select className="input" value={t.statusId} onChange={(e) => { const v = e.target.value; if (confirmStatusChange(engine, t, v)) up((x) => { x.statusId = v; }); }}>{statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <select className="input" value={t.statusId} onChange={async (e) => { const v = e.target.value; if (await confirmStatusChange(engine, t, v)) up((x) => { x.statusId = v; }); }}>{statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             {(space?.taskTypes?.length ?? 0) > 0 && <><span className="k">Type</span><TypeSelect t={t} up={up} /></>}
             <span className="k">Lists</span><ListsRow t={t} up={up} />
             <span className="k">Assignees</span>

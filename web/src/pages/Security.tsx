@@ -6,6 +6,7 @@ import type { ID } from '../model';
 import { passwordKeys } from '../crypto';
 import { api, ApiError } from '../sync';
 import { Avatar, Modal, member, useApp } from '../ui';
+import { askConfirm, askText } from '../dialogs';
 
 const EVENT_LABELS: Record<string, string> = {
   signin: 'Signed in', signin_failed: 'Failed sign-in', signin_mfa_failed: 'Wrong two-factor code', signup: 'Account created', email_verified: 'Email confirmed',
@@ -57,7 +58,7 @@ export function DevicesCard() {
   const load = () => api<{ sessions: Device[] }>('/api/auth/sessions').then((r) => setDevices(r.sessions)).catch((e) => toast((e as Error).message));
   useEffect(() => { load(); }, []);
   const revoke = async (d: Device) => {
-    if (!confirm(`Sign out ${d.client ?? 'this device'}?`)) return;
+    if (!await askConfirm(`Sign out ${d.client ?? 'this device'}?`)) return;
     try { await api(`/api/auth/sessions/${d.id}`, { method: 'DELETE' }); toast('Device signed out'); load(); } catch (e) { toast((e as Error).message); }
   };
   return (
@@ -104,9 +105,9 @@ export function TwoFactorCard({ enabled, backupCodesLeft, onChange }: { enabled:
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   };
   const disable = async () => {
-    const password = prompt('Enter your password to turn two-factor sign-in off:');
+    const password = await askText('Enter your password to turn two-factor sign-in off:');
     if (!password) return;
-    const otp = prompt('Enter a current code from your authenticator app (or a backup code):');
+    const otp = await askText('Enter a current code from your authenticator app (or a backup code):');
     if (!otp) return;
     setBusy(true);
     try {
@@ -156,8 +157,8 @@ export function DeleteAccountCard({ onDeleted }: { onDeleted: () => void }) {
   const { engine, toast } = useApp();
   const [busy, setBusy] = useState(false);
   const run = async () => {
-    if (!confirm('Delete your MK Prod account? Workspaces where you are the only member are deleted too. This cannot be undone.')) return;
-    const password = prompt('Type your password to confirm:');
+    if (!await askConfirm('Delete your MK Prod account? Workspaces where you are the only member are deleted too. This cannot be undone.')) return;
+    const password = await askText('Type your password to confirm:');
     if (!password) return;
     setBusy(true);
     try {
@@ -203,9 +204,9 @@ export function WorkspaceGovernanceCard({ requireMfa, lockedAt, onChanged, onDel
         <div className="row">
           <strong className="grow">🚨 Panic mode {lockedAt && <span className="pill" style={{ background: '#E5484D26', color: '#E5484D' }}>LOCKED since {new Date(lockedAt).toLocaleString()}</span>}</strong>
           {lockedAt
-            ? <button className="btn" disabled={busy} onClick={() => confirm('Unlock the workspace? Members can sign in and open it again.') && run(() => api(`${base}/lock`, { body: { locked: false } }), 'Workspace unlocked')}>Unlock workspace</button>
-            : <button className="btn danger" disabled={busy} onClick={() => {
-                if (prompt(`Lock "${engine.workspace.name}" now? Every other member is signed out and refused until you unlock it, and supplier links stop working. Type LOCK to confirm.`)?.trim().toUpperCase() !== 'LOCK') return;
+            ? <button className="btn" disabled={busy} onClick={async () => (await askConfirm('Unlock the workspace? Members can sign in and open it again.')) && run(() => api(`${base}/lock`, { body: { locked: false } }), 'Workspace unlocked')}>Unlock workspace</button>
+            : <button className="btn danger" disabled={busy} onClick={async () => {
+                if ((await askText(`Lock "${engine.workspace.name}" now? Every other member is signed out and refused until you unlock it, and supplier links stop working. Type LOCK to confirm.`))?.trim().toUpperCase() !== 'LOCK') return;
                 run(() => api(`${base}/lock`, { body: { locked: true } }), 'Workspace locked');
               }}>Lock workspace now</button>}
         </div>
@@ -213,16 +214,16 @@ export function WorkspaceGovernanceCard({ requireMfa, lockedAt, onChanged, onDel
       </div>
       <div className="row wrap">
         <select className="input" value={target} onChange={(e) => setTarget(e.target.value)}><option value="">Transfer ownership to…</option>{others.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.role})</option>)}</select>
-        <button className="btn" disabled={!target || busy} onClick={() => {
+        <button className="btn" disabled={!target || busy} onClick={async () => {
           const m = engine.team.find((x) => x.id === target);
-          if (confirm(`Make ${m?.name} the owner? You become an admin.`)) run(() => api(`${base}/transfer`, { body: { userId: target } }), 'Ownership transferred');
+          if (await askConfirm(`Make ${m?.name} the owner? You become an admin.`)) run(() => api(`${base}/transfer`, { body: { userId: target } }), 'Ownership transferred');
         }}>Transfer</button>
       </div>
       <div className="row wrap" style={{ marginTop: 6 }}>
         <span className="small muted grow">Deleting the workspace removes every task, order, document and attachment for everyone. Export first (Reports) if you need a copy.</span>
         <button className="btn danger" disabled={busy} onClick={async () => {
-          if (!confirm(`Delete "${engine.workspace.name}" for all ${engine.team.length} member(s)? This cannot be undone.`)) return;
-          const password = prompt('Type your password to confirm:');
+          if (!await askConfirm(`Delete "${engine.workspace.name}" for all ${engine.team.length} member(s)? This cannot be undone.`)) return;
+          const password = await askText('Type your password to confirm:');
           if (!password) return;
           setBusy(true);
           try {
