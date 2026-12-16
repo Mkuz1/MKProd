@@ -1,0 +1,54 @@
+# Google Play bundle: builds the signed Android App Bundle (.aab) with the permanent MK Prod key and keeps it
+# as a DRAFT GitHub release "play-bundle" (drafts are not public), from where it is uploaded to Play Console.
+# Runs on pushes to claude/* branches that touch the Android app, or by hand.
+name: Google Play bundle
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['android/**', 'VERSION', '.github/workflows/play-bundle.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          [ -n "$KS_B64" ] || { echo "::error::ANDROID_KEYSTORE_B64 secret missing"; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: Build the App Bundle
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export APP_VERSION=$(tr -d '[:space:]' < ../VERSION)
+          export APP_VERSION_CODE=$((200 + GITHUB_RUN_NUMBER))
+          gradle bundleRelease --no-daemon --warning-mode=summary > build.log 2>&1 || { grep -E "e: |error|FAILURE|What went wrong" -A3 build.log | head -40 | sed 's/^/::error::/'; exit 1; }
+          mkdir -p dist && cp app/build/outputs/bundle/release/app-release.aab "dist/MK-Prod-$APP_VERSION-$APP_VERSION_CODE.aab"
+          ls -la dist
+      - name: Keep it as the draft release "play-bundle"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete play-bundle --yes --cleanup-tag 2>/dev/null || true
+          gh release create play-bundle android/dist/*.aab --draft --title "Google Play bundle" --notes "Signed App Bundle for Google Play (built from ${GITHUB_SHA::7})." --target "$GITHUB_SHA"

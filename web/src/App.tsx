@@ -26,6 +26,8 @@ import { askConfirm, askText } from './dialogs';
 const USER_KEY = 'mkprod.user';
 const WS_KEY = 'mkprod.workspace';
 const SEED_KEY = 'mkprod.seed:';
+// Store builds (App Store / Google Play shells) don't point people at other downloads.
+const IN_STORE_APP = /MKProd(iOS|Android)\//.test(navigator.userAgent);
 
 /** Restores a session: profile from localStorage, non-extractable private key from IndexedDB, cookie for the API. */
 async function restoreSession(): Promise<Session | null> {
@@ -552,8 +554,8 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
           {nav('reports', '📑', 'Reports')}
           {nav('audit', '📜', 'Audit log')}
           {nav('fsettings', '⚙️', 'Finance settings')}
-          <h4>Apps</h4>
-          {nav('apps', '📲', 'Get the apps')}
+          {(!IN_STORE_APP || agentsOk) && <h4>Apps</h4>}
+          {!IN_STORE_APP && nav('apps', '📲', 'Get the apps')}
           {agentsOk && nav('agents', '🤖', 'Agents')}
           {install && <div className="nav install" onClick={() => install()} title="Adds MK Prod to your Start menu / Dock as its own window. No admin rights needed."><span className="ic">⬇</span>Install as an app</div>}
         </div>

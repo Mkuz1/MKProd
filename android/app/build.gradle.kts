@@ -11,12 +11,12 @@ val appVersionCode = (System.getenv("APP_VERSION_CODE") ?: "1").toInt()
 
 android {
     namespace = "com.mkoussa.mkprod"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.mkoussa.mkprod"
         minSdk = 24          // Android 7.0 and newer: every phone, tablet and foldable in use today
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
         resourceConfigurations += listOf("en")
