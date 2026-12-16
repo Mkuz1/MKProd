@@ -18,9 +18,10 @@
  */
 import { emailConfigured, escapeHtml, sendMails, type Mail, type SmtpEnv } from './email';
 import { card, cleanPosts, postCard, webhookOk, type ChannelPost } from './teams';
+import { teamsBot, type BotEnv } from './teamsbot';
 import { newBackupCodes, newTotpSecret, normBackup, otpauthUrl, verifyTotp } from './totp';
 
-interface Env extends SmtpEnv {
+interface Env extends SmtpEnv, BotEnv {
   DB: D1Database;
   ASSETS: Fetcher;
   FILES?: R2Bucket;
@@ -78,6 +79,8 @@ async function route(c: Ctx, url: URL): Promise<Response> {
   const m = req.method;
 
   if (p === '/api/health') return json({ ok: true });
+  // Teams message extension (Bot Framework token, no MK Prod session; see worker/teamsbot.ts).
+  if (p === '/api/teams/bot' && m === 'POST') return teamsBot(req, env, url.origin);
   if (p === '/api/auth/signup' && m === 'POST') return signup(c);
   if (p === '/api/auth/login' && m === 'POST') return login(c);
   if (p === '/api/auth/recover' && m === 'POST') return recoverStart(c);
