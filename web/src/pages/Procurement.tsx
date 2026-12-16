@@ -8,6 +8,7 @@ import { Attachment, ID, Order, ShareLink, iso, uid } from '../model';
 import { api } from '../sync';
 import { Avatar, Modal, member, useApp } from '../ui';
 import type { OrderSnapshot, ShareReply } from './Share';
+import { OneDrivePicker, type PickedFile } from './OneDrivePicker';
 
 // ---------------------------------------------------------------- supplier links
 
@@ -226,6 +227,7 @@ export function Attachments({ items, onChange }: { items: Attachment[]; onChange
   const [busy, setBusy] = useState('');
   const [link, setLink] = useState('');
   const [filesEnabled, setFilesEnabled] = useState(true);
+  const [oneDrive, setOneDrive] = useState(false);
   useEffect(() => { api<{ filesEnabled: boolean }>('/api/me').then((r) => setFilesEnabled(r.filesEnabled)).catch(() => {}); }, []);
 
   const upload = async (file: File) => {
@@ -236,6 +238,15 @@ export function Attachments({ items, onChange }: { items: Attachment[]; onChange
       onChange((a) => { a.push({ id: uid(), name: file.name, path: '', added: iso(), fileId, size, mime: file.type || 'application/octet-stream' }); });
       toast('Attached');
     } catch (e) { toast((e as Error).message); } finally { setBusy(''); }
+  };
+  const fromOneDrive = async ({ item, bytes }: PickedFile) => {
+    if (!bytes) { onChange((a) => { a.push({ id: uid(), name: item.name, path: item.webUrl, added: iso() }); }); toast('Link to OneDrive file added'); return; }
+    setBusy(`Encrypting and uploading ${item.name}…`);
+    try {
+      const { fileId, size } = await engine.uploadFile(bytes as Bytes);
+      onChange((a) => { a.push({ id: uid(), name: item.name, path: '', added: iso(), fileId, size, mime: item.file?.mimeType || 'application/octet-stream' }); });
+      toast('Attached from OneDrive');
+    } finally { setBusy(''); }
   };
   const download = async (a: Attachment) => {
     setBusy(`Downloading ${a.name}…`);
@@ -256,7 +267,9 @@ export function Attachments({ items, onChange }: { items: Attachment[]; onChange
   return (
     <div className="section">
       <div className="row"><h3 className="grow">Attachments {items.length > 0 && <span className="muted small">{items.length}</span>}</h3>
-        {engine.canWrite && filesEnabled && engine.encrypted && <label className="btn sm">⬆ Upload file<input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} /></label>}</div>
+        {engine.canWrite && filesEnabled && engine.encrypted && <label className="btn sm">⬆ Upload file<input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} /></label>}
+        {engine.canWrite && <button className="btn sm" onClick={() => setOneDrive(true)}>☁ OneDrive</button>}</div>
+      {oneDrive && <OneDrivePicker onPick={fromOneDrive} onClose={() => setOneDrive(false)} maxBytes={MAX_ATTACH} allowCopy={filesEnabled && engine.encrypted} />}
       {!filesEnabled && <div className="small muted">File storage isn't set up on the server yet (see CLOUD_SETUP.md); links still work.</div>}
       {items.map((a) => (
         <div key={a.id} className="row" style={{ padding: '3px 0' }}>
