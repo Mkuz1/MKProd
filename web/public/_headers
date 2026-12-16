@@ -18,4 +18,4 @@
 /office/*
   ! Content-Security-Policy
   ! Cross-Origin-Opener-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://appsforoffice.microsoft.com https://*.office.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https:
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://appsforoffice.microsoft.com https://*.office.net https://ajax.aspnetcdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https:
