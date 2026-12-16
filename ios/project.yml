@@ -29,6 +29,11 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: NO
+        # Mac App Store: the same app runs on the Mac through Mac Catalyst, under the same bundle id
+        # (one App Store record for iPhone, iPad and Mac). The Mac copy must be sandboxed.
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": MKProd/MKProd-Mac.entitlements
     info:
       path: MKProd/Info.plist
       properties:

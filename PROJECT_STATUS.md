@@ -19,6 +19,8 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-16: **Google Play + App Store (iPhone, iPad, Mac).** Play app "MK Prod: Projects & Purchasing" (`com.mkoussa.mkprod`) created on the Mkoussa account; 1.5.0 (code 201, permanent key) uploaded to the closed testing track as a draft with listing, phone/tablet screenshots and feature graphic (personal account: 12 testers x 14 days before production). App Store Connect app id 6848036636 (bundle `com.mkoussa.mkprod`, iOS + macOS): build 301 for iOS and Mac (Mac Catalyst of the iOS shell, sandbox entitlements in `ios/MKProd/MKProd-Mac.entitlements`) uploaded, listing, iPhone 6.7"/iPad 12.9"/Mac screenshots, age rating and availability set. Uploads ran from the one-off workflow in Mkuz1/mk-analyst (`store-publish/`). Store apps hide "Get the apps" (UA MKProdiOS/MKProdAndroid). Android targets SDK 36 (AGP 8.10.1); `play-bundle.yml` builds the AAB as draft release `play-bundle`. Captioned store screenshots: `tools/store_screens.py`, `store/appstore/`, `store/play/`.
+
 - 2026-12-16: **Teams app 1.1.1: manifest 1.25 with `supportsChannelFeatures: tier1`.** Teams now refuses packages without it. With the fix the app was uploaded in the ConsulPRO tenant (Business Basic trial) and opens in a personal tab (sign-in screen shown). Message extension, bot and channel posts not tried yet.
 
 - 2026-12-16: **OneDrive attachments.** Attachments (tasks, orders) get a ☁ OneDrive button: sign in with a work or personal Microsoft account in a popup (OAuth code + PKCE, Entra app "MK Apps OneDrive picker" `83d0d1f2-…3a03` on the ConsulPRO036 tenant, read-only `Files.Read`, no secret), browse or search, then **Attach copy** (downloaded in the browser, encrypted and uploaded like any file) or **Link**. Token stays in the tab (sessionStorage); the server never sees OneDrive. Callback page `/onedrive.html`; CSP `connect-src` allows login.microsoftonline.com, graph.microsoft.com and OneDrive download hosts. Tested with Playwright against wrangler dev with Microsoft mocked.
@@ -48,6 +50,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 - 2026-11-09: Release 1.5.0 (saved views, task types and IDs, close warnings, rescheduling, threads and reactions, Team and Activity views).
 
 ## Open items
+- Store launch (2026-12-16): finish Play App content + testers and send the closed test; App Privacy in App Store Connect; submit iOS + Mac for review (needs the reviewer sign-in Mohamad enters); add store badges once live.
 
 - Microsoft Store: once live, add the Microsoft Store badge on mkprod.pages.dev and koussa.net (keep the direct Windows download).
 - **Office add-ins:** after merge and deploy, sideload `https://mkprod.mk-uz02.workers.dev/office/outlook.xml` and `/office/excel.xml` and test in real Outlook/Excel (only tested with a stubbed Office.js so far). AppSource listing needs the Microsoft 365 and Copilot program (in progress with ConsulPRO).
