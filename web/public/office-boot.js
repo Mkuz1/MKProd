@@ -1,6 +1,10 @@
 // Office add-in panes (/office/outlook, /office/excel) must load Office.js from Microsoft's CDN
-// before the app runs: Outlook for Mac and Windows only hand the pane its host details at first
-// load, so a copy added later by the app may never become ready. Elsewhere this does nothing.
+// before the app runs: Office.js finishes starting on the page's DOMContentLoaded and reads the
+// host details Outlook/Excel put in the first URL. Elsewhere this does nothing.
 if (/^\/office\/(outlook|excel)\/?$/.test(location.pathname)) {
+  window.__mkOffice = { search: location.search, csp: [] };
+  document.addEventListener('securitypolicyviolation', function (e) {
+    window.__mkOffice.csp.push((e.violatedDirective || '') + ' ' + (e.blockedURI || ''));
+  });
   document.write('<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"><\/script>');
 }

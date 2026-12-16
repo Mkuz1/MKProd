@@ -17,7 +17,7 @@ interface MailItem {
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyOffice = any;
-declare global { interface Window { Office?: AnyOffice; Excel?: AnyOffice } }
+declare global { interface Window { Office?: AnyOffice; Excel?: AnyOffice; OSF?: AnyOffice; __mkOffice?: { search: string; csp: string[]} } }
 
 let ready: Promise<boolean> | null = null;
 /** Why the Office host is not available, shown in the pane (empty when it is). */
@@ -30,22 +30,38 @@ export function office(): Promise<boolean> {
   ready ??= new Promise<boolean>((resolve) => {
     const done = (ok: boolean, why = '') => { officeProblem = why; resolve(ok); };
     const wait = () => {
-      const timer = setTimeout(() => done(false, 'Outlook did not answer (Office.js timed out)'), 30000);
+      const timer = setTimeout(() => done(false, `Outlook did not answer (Office.js timed out; ${diagnose()})`), 30000);
       try {
         window.Office!.onReady((info: { host: string | null }) => {
           clearTimeout(timer);
-          if (info?.host) done(true); else done(false, 'Office.js loaded outside an Office host');
+          if (info?.host) done(true); else done(false, `Office.js loaded outside an Office host; ${diagnose()}`);
         });
       } catch (e) { clearTimeout(timer); done(false, `Office.js failed: ${(e as Error).message}`); }
     };
     if (window.Office?.onReady) { wait(); return; }
     const s = document.createElement('script');
     s.src = 'https://appsforoffice.microsoft.com/lib/1/hosted/office.js';
-    s.onload = wait;
+    // Office.js finishes starting on DOMContentLoaded, which has already passed when it is added
+    // this late: replay it so onReady can still fire.
+    s.onload = () => { document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true })); wait(); };
     s.onerror = () => done(false, 'Could not load Office.js from Microsoft');
     document.head.append(s);
   });
   return ready;
+}
+
+/** One line on how Office.js started, shown in the pane when it does not answer. */
+function diagnose(): string {
+  const b = window.__mkOffice;
+  let host = '?';
+  try { const h = window.OSF?._OfficeAppFactory?.getHostInfo?.(); host = h ? `${h.hostType || '-'}/${h.hostPlatform || '-'}/${h.hostSpecificFileVersion || '-'}${h.isO15 ? '/o15' : ''}` : 'none'; } catch { /* not started */ }
+  return [
+    `head:${b ? 'yes' : 'no'}`,
+    `office:${window.Office ? (window.Office.context ? 'ready' : 'loaded') : 'missing'}`,
+    `hostInfo:${b?.search.includes('_host_Info') ? 'url' : 'none'}`,
+    `host:${host}`,
+    `csp:${b?.csp.length ? b.csp.slice(0, 3).join(', ') : 'none'}`,
+  ].join(' ');
 }
 
 export interface EmailDraft { subject: string; fromName: string; fromEmail: string; received?: string; body: string }
