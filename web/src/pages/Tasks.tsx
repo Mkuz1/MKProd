@@ -950,9 +950,9 @@ export function TaskDrawer({ id, onClose: close }: { id: ID; onClose: () => void
           <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <div className="body">
-          {isDraft && <div className="banner small" style={{ cursor: 'default', borderRadius: 10 }}>New task filled in from the email{draftNotes.get(id) ? ` (${draftNotes.get(id)})` : ''}. Check or change anything below, then press <strong>Create task</strong>.</div>}
+          {isDraft && <div className="banner small" style={{ cursor: 'default', borderRadius: 10, marginBottom: 10 }}>New task filled in from the email{draftNotes.get(id) ? ` (${draftNotes.get(id)})` : ''}. Check or change anything below, then press <strong>Create task</strong>.</div>}
           {t.parentId && <a href="#" onClick={(e) => { e.preventDefault(); openTask(t.parentId); }} className="small">↖ {engine.get('tasks', t.parentId)?.title}</a>}
-          <textarea className="plain" rows={1} style={{ fontSize: 22, fontWeight: 700, width: '100%', resize: 'none' }} value={t.title} onChange={(e) => up((x) => { x.title = e.target.value; })} />
+          <textarea className="plain" rows={1} style={{ fontSize: 22, fontWeight: 700, width: '100%', resize: 'none', overflow: 'hidden' }} ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } }} value={t.title} onChange={(e) => up((x) => { x.title = e.target.value; })} />
           <div className="props" style={{ marginTop: 10 }}>
             <span className="k">Status</span>
             <select className="input" value={t.statusId} onChange={async (e) => { const v = e.target.value; if (await confirmStatusChange(engine, t, v)) up((x) => { x.statusId = v; }); }}>{statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
