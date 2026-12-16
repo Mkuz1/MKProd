@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ID, newOrderDraft, newTask } from '../model';
 import { orderAmount } from '../finance';
 import { member, useApp } from '../ui';
-import { EmailDraft, OFFICE_HOST, currentEmail, onEmailChange, writeSheet } from '../office';
+import { EmailDraft, OFFICE_HOST, currentEmail, officeProblem, onEmailChange, writeSheet } from '../office';
 import { OrderEditor } from './Finance';
 import type { Order } from '../model';
 
@@ -27,14 +27,20 @@ function OutlookBar() {
   const lists = engine.list('lists').filter((l) => !l.archived);
   const [listId, setListId] = useState<ID>('');
   const [order, setOrder] = useState<Order | null>(null);
+  const load = () => currentEmail().then(setMail).catch(() => setMail(null));
   useEffect(() => {
-    const load = () => currentEmail().then(setMail).catch(() => setMail(null));
     load();
     onEmailChange(load);
   }, []);
   const list = engine.get('lists', listId) ?? lists[0];
   if (mail === undefined) return <div className="office-bar small muted">Reading the email…</div>;
-  if (!mail) return <div className="office-bar small muted">Open an email in Outlook to turn it into a task or an order.</div>;
+  if (!mail) return (
+    <div className="office-bar small muted col">
+      <div>Open an email in Outlook to turn it into a task or an order.</div>
+      {officeProblem && <div>({officeProblem})</div>}
+      <button className="btn sm" onClick={() => { setMail(undefined); void load(); }}>Try again</button>
+    </div>
+  );
   const from = [mail.fromName, mail.fromEmail && `<${mail.fromEmail}>`].filter(Boolean).join(' ');
   const details = [`From: ${from}`, mail.received ? `Received: ${new Date(mail.received).toLocaleString()}` : '', '', mail.body.slice(0, 4000)].filter((l, i) => l || i === 2).join('\n');
 
