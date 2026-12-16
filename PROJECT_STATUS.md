@@ -16,9 +16,10 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | App Store / Play | Not listed. iPhone is sideload IPA / TestFlight once Apple secrets are set |
 | Microsoft Store | **In certification** (submitted 2026-12-15, 1.5.0 x64 appx, free, Productivity/Business, rated 12+ because team members chat): name "MK Prod" reserved, Store ID 9N4H7T6R6NVT, identity `MKOUSSA.MKProd`, publisher MKOUSSA. The direct Windows installer and portable exe stay |
 | Outlook and Excel | Office add-ins (`web/public/office/outlook.xml`, `excel.xml`): install by uploading the manifest in Outlook/Excel ("Add-ins › My add-ins › Add a custom add-in"). Not in AppSource |
-| Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.0`) |
+| Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-16: **Teams app 1.1.1: manifest 1.25 with `supportsChannelFeatures: tier1`.** Teams now refuses packages without it. With the fix the app was uploaded in the ConsulPRO tenant (Business Basic trial) and opens in a personal tab (sign-in screen shown). Message extension, bot and channel posts not tried yet.
 
 - 2026-12-16: **OneDrive attachments.** Attachments (tasks, orders) get a ☁ OneDrive button: sign in with a work or personal Microsoft account in a popup (OAuth code + PKCE, Entra app "MK Apps OneDrive picker" `83d0d1f2-…3a03` on the ConsulPRO036 tenant, read-only `Files.Read`, no secret), browse or search, then **Attach copy** (downloaded in the browser, encrypted and uploaded like any file) or **Link**. Token stays in the tab (sessionStorage); the server never sees OneDrive. Callback page `/onedrive.html`; CSP `connect-src` allows login.microsoftonline.com, graph.microsoft.com and OneDrive download hosts. Tested with Playwright against wrangler dev with Microsoft mocked.
 

@@ -1,6 +1,6 @@
 # MK Prod for Microsoft Teams
 
-A Teams app (manifest 1.24) that brings the MK Prod web app into Teams, Outlook and the
+A Teams app (manifest 1.25) that brings the MK Prod web app into Teams, Outlook and the
 Microsoft 365 app. No bot and no Azure resources: everything runs on the existing Worker at
 `https://mkprod.mk-uz02.workers.dev`.
 
