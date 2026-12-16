@@ -894,9 +894,27 @@ function GanttView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: ID) => void 
 
 // ---------------------------------------------------------------- task drawer
 
-export function TaskDrawer({ id, onClose }: { id: ID; onClose: () => void }) {
+/**
+ * Tasks being filled in before they exist for the team (made from an email in the Outlook pane).
+ * They are stored archived, so no list shows them, and the drawer shows "Create task" / "Discard":
+ * closing without creating removes them.
+ */
+export const draftTasks = new Set<ID>();
+/** A short note shown on the draft, e.g. which words the due date came from. */
+export const draftNotes = new Map<ID, string>();
+
+export function TaskDrawer({ id, onClose: close }: { id: ID; onClose: () => void }) {
   const { engine, openTask, toast } = useApp();
   const t = engine.get('tasks', id);
+  const isDraft = draftTasks.has(id) && !!t?.archived;
+  const onClose = () => { if (isDraft) { draftTasks.delete(id); engine.remove('tasks', id); } close(); };
+  const create = () => {
+    draftTasks.delete(id);
+    engine.update('tasks', id, (x) => { x.archived = false; });
+    toast('Task created');
+    window.dispatchEvent(new CustomEvent('mkprod:task-created', { detail: { id, title: t?.title ?? '' } }));
+    close();
+  };
   const [sub, setSub] = useState('');
   const [tag, setTag] = useState('');
   const [edit, setEdit] = useState(false);
@@ -918,11 +936,21 @@ export function TaskDrawer({ id, onClose }: { id: ID; onClose: () => void }) {
         <div className="row" style={{ padding: '10px 16px', borderBottom: '1px solid var(--line)' }}>
           <span className="row grow" style={{ minWidth: 0 }}><TypeBadge t={t} withName /><KeyChip t={t} /><span className="small muted ellipsis">{space?.name} › {list?.name}</span></span>
           {viewers.length > 0 && <span className="row small muted"><Avatars ids={viewers.map((v) => v.user_id)} size={18} /> viewing</span>}
-          <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(`mkprod://task/${id}`); toast('Link copied'); }}>Copy link</button>
-          <button className="btn sm danger" onClick={() => { trashTask(engine, id); onClose(); }}>Delete</button>
+          {isDraft ? (
+            <>
+              <button className="btn sm" onClick={onClose}>Discard</button>
+              <button className="btn primary sm" disabled={!t.title.trim()} onClick={create}>Create task</button>
+            </>
+          ) : (
+            <>
+              <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(`mkprod://task/${id}`); toast('Link copied'); }}>Copy link</button>
+              <button className="btn sm danger" onClick={() => { trashTask(engine, id); onClose(); }}>Delete</button>
+            </>
+          )}
           <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <div className="body">
+          {isDraft && <div className="banner small" style={{ cursor: 'default', borderRadius: 10 }}>New task filled in from the email{draftNotes.get(id) ? ` (${draftNotes.get(id)})` : ''}. Check or change anything below, then press <strong>Create task</strong>.</div>}
           {t.parentId && <a href="#" onClick={(e) => { e.preventDefault(); openTask(t.parentId); }} className="small">↖ {engine.get('tasks', t.parentId)?.title}</a>}
           <textarea className="plain" rows={1} style={{ fontSize: 22, fontWeight: 700, width: '100%', resize: 'none' }} value={t.title} onChange={(e) => up((x) => { x.title = e.target.value; })} />
           <div className="props" style={{ marginTop: 10 }}>
