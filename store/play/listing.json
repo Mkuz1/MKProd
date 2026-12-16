@@ -7,5 +7,6 @@
   "email": "mkoussa1989@gmail.com",
   "website": "https://mkprod.pages.dev",
   "privacyPolicy": "https://mkprod.pages.dev/privacy",
-  "releaseNotes": "First Google Play release: Board, Gantt, budgets, purchase orders with approvals and contracts, end-to-end encrypted."
+  "releaseNotes": "First Google Play release: Board, Gantt, budgets, purchase orders with approvals and contracts, end-to-end encrypted.",
+  "versionName": "1.5.0"
 }
