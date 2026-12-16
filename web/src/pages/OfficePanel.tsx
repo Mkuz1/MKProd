@@ -2,8 +2,9 @@
 // - Outlook: turn the open email into a task or a purchase order (encrypted here, like any edit).
 // - Excel: put tasks, orders or budget figures in a worksheet as a table.
 import { useEffect, useState } from 'react';
-import { ID, PALETTE, PRIORITIES, fromInputDate, newList, newOrderDraft, newSpace, newTask, uid } from '../model';
-import { EmailTask, cleanSubject, emailToTask, newestMessage } from '../emailTask';
+import { ID, PALETTE, fromInputDate, newList, newOrderDraft, newSpace, newTask, uid } from '../model';
+import { cleanSubject, emailToTask, newestMessage } from '../emailTask';
+import { draftTasks, draftNotes } from './Tasks';
 import { askText } from '../dialogs';
 import { orderAmount } from '../finance';
 import { member, useApp } from '../ui';
@@ -13,10 +14,18 @@ import type { Order } from '../model';
 
 export function OfficePanel() {
   const [hidden, setHidden] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(() => location.hash.includes('task='));
+  useEffect(() => {
+    const f = () => setTaskOpen(location.hash.includes('task='));
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, []);
   if (!OFFICE_HOST) return null;
-  if (hidden) return <button className="btn sm office-show" onClick={() => setHidden(false)}>{OFFICE_HOST === 'outlook' ? '📧' : '📊'} MK Prod</button>;
+  // Keep the bar mounted (it remembers the email) but out of the way while the task form is open.
+  const style = taskOpen ? { display: 'none' } : undefined;
+  if (hidden) return <button className="btn sm office-show" style={style} onClick={() => setHidden(false)}>{OFFICE_HOST === 'outlook' ? '📧' : '📊'} MK Prod</button>;
   return (
-    <div className="office-dock">
+    <div className="office-dock" style={style}>
       <button className="btn ghost sm office-hide" title="Hide" onClick={() => setHidden(true)}>✕</button>
       {OFFICE_HOST === 'outlook' ? <OutlookBar /> : <ExcelBar />}
     </div>
@@ -29,12 +38,14 @@ function OutlookBar() {
   const lists = engine.list('lists').filter((l) => !l.archived);
   const [listId, setListId] = useState<ID>('');
   const [order, setOrder] = useState<Order | null>(null);
-  const [draft, setDraft] = useState<(EmailTask & { keep: boolean[] }) | null>(null);
   const [made, setMade] = useState<{ id: ID; title: string } | null>(null);
-  const load = () => currentEmail().then((m) => { setMail(m); setDraft(null); setMade(null); }).catch(() => setMail(null));
+  const load = () => currentEmail().then((m) => { setMail(m); setMade(null); }).catch(() => setMail(null));
   useEffect(() => {
     load();
     onEmailChange(load);
+    const created = (e: Event) => setMade((e as CustomEvent<{ id: ID; title: string }>).detail);
+    window.addEventListener('mkprod:task-created', created);
+    return () => window.removeEventListener('mkprod:task-created', created);
   }, []);
   const list = engine.get('lists', listId) ?? lists[0];
   if (mail === undefined) return <div className="office-bar small muted">Reading the email…</div>;
@@ -57,23 +68,26 @@ function OutlookBar() {
     engine.put('lists', l);
     setListId(l.id);
   };
-  const startTask = () => { const d = emailToTask(mail); setDraft({ ...d, keep: d.todos.map(() => true) }); setMade(null); };
-  const createTask = () => {
-    if (!draft) return;
+  // ＋ Task opens the full task form (the task drawer), already filled in from the email, with
+  // "Create task" / "Discard" at the top. Until "Create task" the task is a hidden draft.
+  const startTask = () => {
     const st = engine.get('spaces', list?.spaceId)?.statuses[0];
     if (!list || !st) { toast('Create a list first'); return; }
-    const t = newTask(list.id, (draft.title.trim() || cleanSubject(mail.subject)).slice(0, 200), st.id, member(engine, engine.me));
+    const d = emailToTask(mail);
+    const t = newTask(list.id, d.title, st.id, member(engine, engine.me));
     const head = [`From: ${from}`, mail.received ? `Received: ${new Date(mail.received).toLocaleString()}` : ''].filter(Boolean).join('\n');
-    t.details = `${head}\n\n${draft.body.slice(0, 4000)}`;
-    t.priority = draft.priority;
+    t.details = `${head}\n\n${d.body.slice(0, 4000)}`;
+    t.priority = d.priority;
     t.assigneeIds = [engine.me];
-    const due = fromInputDate(draft.due);
+    const due = fromInputDate(d.due);
     if (due) t.dueDate = due;
-    const todos = draft.todos.filter((_, i) => draft.keep[i]);
-    if (todos.length) t.checklists = [{ id: uid(), name: 'From the email', items: todos.map((text) => ({ id: uid(), text, done: false })) }];
+    if (d.todos.length) t.checklists = [{ id: uid(), name: 'From the email', items: d.todos.map((text) => ({ id: uid(), text, done: false })) }];
+    t.archived = true;
+    draftTasks.add(t.id);
+    if (d.dueWhy) draftNotes.set(t.id, `due date from “${d.dueWhy}”`);
     engine.put('tasks', t);
-    setDraft(null);
-    setMade({ id: t.id, title: t.title });
+    setMade(null);
+    openTask(t.id);
   };
   const makeOrder = () => {
     const entities = engine.list('entities');
@@ -86,39 +100,6 @@ function OutlookBar() {
       {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
     </select>
   ) : <button className="btn sm" onClick={addList}>＋ New list</button>;
-
-  if (draft) return (
-    <div className="office-bar col" style={{ maxHeight: '70vh', overflow: 'auto' }}>
-      <div className="small muted">New task from this email (filled in from its text, check before creating)</div>
-      <label className="small">Title<input className="input" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
-      <div className="row wrap" style={{ gap: 6 }}>
-        <label className="small">List<div>{listPicker}</div></label>
-        <label className="small">Due<input className="input" type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value, dueWhy: '' })} /></label>
-        <label className="small">Priority
-          <select className="input" value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: +e.target.value })}>
-            {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </label>
-      </div>
-      {draft.dueWhy && <div className="small muted">Due date from “{draft.dueWhy}”</div>}
-      {draft.todos.length > 0 && (
-        <div className="col" style={{ gap: 2 }}>
-          <div className="small muted">To-dos found in the email</div>
-          {draft.todos.map((x, i) => (
-            <label key={i} className="row small" style={{ gap: 6, alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={draft.keep[i]} onChange={(e) => setDraft({ ...draft, keep: draft.keep.map((k, j) => (j === i ? e.target.checked : k)) })} />
-              <span>{x}</span>
-            </label>
-          ))}
-        </div>
-      )}
-      <div className="small muted">The task's description gets the sender, date and the latest message (not the older replies below it). You are the assignee.</div>
-      <div className="row" style={{ gap: 6 }}>
-        <button className="btn primary" disabled={!list} onClick={createTask}>Create task</button>
-        <button className="btn" onClick={() => setDraft(null)}>Cancel</button>
-      </div>
-    </div>
-  );
 
   return (
     <div className="office-bar col">
