@@ -20,18 +20,29 @@ type AnyOffice = any;
 declare global { interface Window { Office?: AnyOffice; Excel?: AnyOffice } }
 
 let ready: Promise<boolean> | null = null;
+/** Why the Office host is not available, shown in the pane (empty when it is). */
+export let officeProblem = '';
 
-/** Loads Office.js and waits for the host. Resolves false outside Office or if it never answers. */
+/** Waits for the Office host. Office.js is normally already loaded by /office-boot.js in the page
+ *  head; it is added here only if that did not happen. Resolves false outside Office or after 30 s. */
 export function office(): Promise<boolean> {
   if (!OFFICE_HOST) return Promise.resolve(false);
   ready ??= new Promise<boolean>((resolve) => {
+    const done = (ok: boolean, why = '') => { officeProblem = why; resolve(ok); };
+    const wait = () => {
+      const timer = setTimeout(() => done(false, 'Outlook did not answer (Office.js timed out)'), 30000);
+      try {
+        window.Office!.onReady((info: { host: string | null }) => {
+          clearTimeout(timer);
+          if (info?.host) done(true); else done(false, 'Office.js loaded outside an Office host');
+        });
+      } catch (e) { clearTimeout(timer); done(false, `Office.js failed: ${(e as Error).message}`); }
+    };
+    if (window.Office?.onReady) { wait(); return; }
     const s = document.createElement('script');
     s.src = 'https://appsforoffice.microsoft.com/lib/1/hosted/office.js';
-    s.onload = () => {
-      const timer = setTimeout(() => resolve(false), 10000);
-      window.Office!.onReady((info: { host: string | null }) => { clearTimeout(timer); resolve(!!info?.host); });
-    };
-    s.onerror = () => resolve(false);
+    s.onload = wait;
+    s.onerror = () => done(false, 'Could not load Office.js from Microsoft');
     document.head.append(s);
   });
   return ready;
@@ -42,9 +53,14 @@ export interface EmailDraft { subject: string; fromName: string; fromEmail: stri
 /** The email open in Outlook's reading pane, or null. */
 export async function currentEmail(): Promise<EmailDraft | null> {
   if (OFFICE_HOST !== 'outlook' || !(await office())) return null;
-  const item = window.Office!.context.mailbox.item as MailItem | null;
-  if (!item) return null;
-  const body = await new Promise<string>((ok) => item.body.getAsync('text', (r) => ok(r.status === 'succeeded' ? r.value : '')));
+  const item = window.Office!.context.mailbox?.item as MailItem | null;
+  if (!item) { officeProblem = 'No email is selected'; return null; }
+  officeProblem = '';
+  // Some Outlook builds never call back for large bodies: give up on the text after 8 s.
+  const body = await new Promise<string>((ok) => {
+    const t = setTimeout(() => ok(''), 8000);
+    try { item.body.getAsync('text', (r) => { clearTimeout(t); ok(r.status === 'succeeded' ? r.value : ''); }); } catch { clearTimeout(t); ok(''); }
+  });
   return {
     subject: item.subject || '(no subject)',
     fromName: item.from?.displayName ?? '',
