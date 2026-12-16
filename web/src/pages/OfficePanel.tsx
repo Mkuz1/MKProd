@@ -2,7 +2,8 @@
 // - Outlook: turn the open email into a task or a purchase order (encrypted here, like any edit).
 // - Excel: put tasks, orders or budget figures in a worksheet as a table.
 import { useEffect, useState } from 'react';
-import { ID, newOrderDraft, newTask } from '../model';
+import { ID, PALETTE, newList, newOrderDraft, newSpace, newTask } from '../model';
+import { askText } from '../dialogs';
 import { orderAmount } from '../finance';
 import { member, useApp } from '../ui';
 import { EmailDraft, OFFICE_HOST, currentEmail, officeProblem, onEmailChange, writeSheet } from '../office';
@@ -53,6 +54,16 @@ function OutlookBar() {
     openTask(t.id);
     toast('Task created from the email');
   };
+  // A new workspace has no lists yet: make one here (in a space called "Email") instead of sending people to the sidebar.
+  const addList = async () => {
+    const name = (await askText('Name of the new list', 'From email'))?.trim();
+    if (!name) return;
+    let space = engine.list('spaces').find((x) => x.name === 'Email');
+    if (!space) { space = newSpace('Email', PALETTE[engine.list('spaces').length % PALETTE.length]); engine.put('spaces', space); }
+    const l = newList(space.id, name);
+    engine.put('lists', l);
+    setListId(l.id);
+  };
   const makeOrder = () => {
     const entities = engine.list('entities');
     if (!entities.length) { toast('Add an entity in Finance settings first'); return; }
@@ -66,9 +77,11 @@ function OutlookBar() {
       <div className="small muted ellipsis">{from}</div>
       {engine.canWrite ? (
         <div className="row wrap" style={{ gap: 6 }}>
-          <select className="input" value={list?.id ?? ''} onChange={(e) => setListId(e.target.value)} style={{ maxWidth: 160 }}>
-            {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+          {lists.length ? (
+            <select className="input" value={list?.id ?? ''} onChange={(e) => setListId(e.target.value)} style={{ maxWidth: 160 }}>
+              {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          ) : <button className="btn sm" onClick={addList}>＋ New list</button>}
           <button className="btn primary sm" disabled={!list} onClick={makeTask}>＋ Task</button>
           <button className="btn sm" onClick={makeOrder} disabled={!fin}>＋ Purchase order</button>
         </div>

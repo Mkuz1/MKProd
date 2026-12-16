@@ -4,6 +4,7 @@ import { Avatar, Empty, Markdown, Modal, StatusPill, member, statusOf, useApp } 
 import { FieldsEditor } from './Advanced';
 import { assignTaskNumbers, clearDefault, fmtDuration, isClosedTask, saveView, taskKey, taskTypeOf, timeInStatus, viewsFor } from '../work';
 import type { SyncEngine } from '../sync';
+import { askConfirm, askText } from '../dialogs';
 
 // ---------------------------------------------------------------- small chips
 
@@ -50,7 +51,7 @@ export function ViewsBar({ scope, active, current, onApply, onClear }: {
           {menu === v.id && (
             <div className="menu" style={{ top: 'calc(100% + 4px)', left: 0 }} onClick={(e) => e.stopPropagation()}>
               {dirty && active === v.id && mine(v) && <div className="item" onClick={() => { engine.update(kindOf(v), v.id, (x) => Object.assign(x, current)); setMenu(null); toast('View updated'); }}>💾 Save changes to this view</div>}
-              {mine(v) && <div className="item" onClick={() => { const n = prompt('Rename view', v.name)?.trim(); if (n) engine.update(kindOf(v), v.id, (x) => { x.name = n; }); setMenu(null); }}>✏️ Rename</div>}
+              {mine(v) && <div className="item" onClick={async () => { const n = (await askText('Rename view', v.name))?.trim(); if (n) engine.update(kindOf(v), v.id, (x) => { x.name = n; }); setMenu(null); }}>✏️ Rename</div>}
               <div className="item" onClick={() => {
                 if (v.isDefault) engine.update(kindOf(v), v.id, (x) => { x.isDefault = false; });
                 else { clearDefault(engine, scope, v.id); engine.update(kindOf(v), v.id, (x) => { x.isDefault = true; }); }
@@ -63,7 +64,7 @@ export function ViewsBar({ scope, active, current, onApply, onClear }: {
                 engine.put(p ? 'views' : 'privateViews', { ...rest });
                 setMenu(null); toast(p ? 'Shared with the workspace' : 'Now private to you');
               }}>{v.private ? '👥 Share with the workspace' : '🔒 Make private'}</div>}
-              {mine(v) && <div className="item danger" onClick={() => { if (confirm(`Delete the view “${v.name}”?`)) { engine.remove(kindOf(v), v.id); if (active === v.id) onClear(); } setMenu(null); }}>🗑 Delete view</div>}
+              {mine(v) && <div className="item danger" onClick={async () => { if (await askConfirm(`Delete the view “${v.name}”?`)) { engine.remove(kindOf(v), v.id); if (active === v.id) onClear(); } setMenu(null); }}>🗑 Delete view</div>}
             </div>
           )}
         </div>

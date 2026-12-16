@@ -7,6 +7,7 @@ import {
 } from '../features';
 import { updateTask } from './Tasks';
 import { taskTypeOf } from '../work';
+import { askConfirm } from '../dialogs';
 
 // ---------------------------------------------------------------- Chart view
 
@@ -137,7 +138,7 @@ export function FieldsEditor({ space, onClose }: { space: Space; onClose: () => 
             </td>
             <td className="num" style={{ width: 90 }}>
               <button className="btn ghost sm" disabled={i === 0} onClick={() => up((x) => { [x[i - 1], x[i]] = [x[i], x[i - 1]]; })}>↑</button>
-              <button className="btn ghost sm" onClick={() => confirm(`Delete the field "${f.name}"? Values stay on tasks but are hidden.`) && up((x) => { x.splice(i, 1); })}>🗑</button>
+              <button className="btn ghost sm" onClick={async () => (await askConfirm(`Delete the field "${f.name}"? Values stay on tasks but are hidden.`)) && up((x) => { x.splice(i, 1); })}>🗑</button>
             </td>
           </tr>
         ))}

@@ -21,6 +21,7 @@ import { AgentTasksPage } from './pages/AgentTasks';
 import { OfficePanel } from './pages/OfficePanel';
 import { TeamsDialogPanel } from './pages/TeamsDialog';
 import { useInstallPrompt } from './pwa';
+import { askConfirm, askText } from './dialogs';
 
 const USER_KEY = 'mkprod.user';
 const WS_KEY = 'mkprod.workspace';
@@ -424,28 +425,28 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
     e.preventDefault(); e.stopPropagation();
     setMenu({ x: Math.min(e.clientX, window.innerWidth - 200), y: e.clientY, items });
   };
-  const rename = (what: string, current: string, save: (v: string) => void) => { const v = prompt(`Rename ${what}`, current); if (v && v.trim() && v.trim() !== current) save(v.trim()); };
+  const rename = async (what: string, current: string, save: (v: string) => void) => { const v = await askText(`Rename ${what}`, current); if (v && v.trim() && v.trim() !== current) save(v.trim()); };
   const spaceMenu = (s: { id: ID; name: string }) => [
     { label: 'Rename space', act: () => rename('space', s.name, (v) => engine.update('spaces', s.id, (x) => { x.name = v; })) },
     { label: 'New list', act: () => addList(s.id) },
     { label: 'Space settings…', act: () => setSettingsFor(s.id) },
     { label: 'Custom fields…', act: () => setFieldsFor(s.id) },
-    { label: 'Delete space…', danger: true, act: () => {
+    { label: 'Delete space…', danger: true, act: async () => {
       const n = engine.list('lists').filter((l) => l.spaceId === s.id).reduce((a, l) => a + engine.list('tasks').filter((t) => t.listId === l.id).length, 0);
-      if (confirm(`Delete the space "${s.name}" with its lists and ${n} task(s)? This cannot be undone.`)) { deleteSpace(engine, s.id); go('home'); toast('Space deleted'); }
+      if (await askConfirm(`Delete the space "${s.name}" with its lists and ${n} task(s)? This cannot be undone.`)) { deleteSpace(engine, s.id); go('home'); toast('Space deleted'); }
     } },
   ];
   const listMenu = (l: { id: ID; name: string; archived: boolean }) => [
     { label: 'Rename list', act: () => rename('list', l.name, (v) => engine.update('lists', l.id, (x) => { x.name = v; })) },
     { label: 'Archive list', act: () => { engine.update('lists', l.id, (x) => { x.archived = true; }); go('home'); } },
-    { label: 'Delete list…', danger: true, act: () => {
+    { label: 'Delete list…', danger: true, act: async () => {
       const n = engine.list('tasks').filter((t) => t.listId === l.id).length;
-      if (confirm(`Delete the list "${l.name}" and its ${n} task(s)? This cannot be undone.`)) { deleteList(engine, l.id); go('home'); toast('List deleted'); }
+      if (await askConfirm(`Delete the list "${l.name}" and its ${n} task(s)? This cannot be undone.`)) { deleteList(engine, l.id); go('home'); toast('List deleted'); }
     } },
   ];
   const folderMenu = (f: { id: ID; name: string }) => [
     { label: 'Rename folder', act: () => rename('folder', f.name, (v) => engine.update('folders', f.id, (x) => { x.name = v; })) },
-    { label: 'Delete folder…', danger: true, act: () => { if (confirm(`Delete the folder "${f.name}" with its lists and tasks?`)) { deleteFolder(engine, f.id); go('home'); toast('Folder deleted'); } } },
+    { label: 'Delete folder…', danger: true, act: async () => { if (await askConfirm(`Delete the folder "${f.name}" with its lists and tasks?`)) { deleteFolder(engine, f.id); go('home'); toast('Folder deleted'); } } },
   ];
   const [search, setSearch] = useState(false);
   const [expanded, setExpanded] = useState<Set<ID>>(new Set());
@@ -471,8 +472,8 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
   const approvals = engine.list('orders').filter((o) => fin.canApprove(o)).length;
   const others = engine.presence.filter((p) => p.user_id !== engine.me).map((p) => p.user_id);
   const st = engine.status;
-  const addSpace = () => {
-    const n = prompt('Space name');
+  const addSpace = async () => {
+    const n = await askText('Space name');
     if (!n) return;
     const s = newSpace(n, PALETTE[engine.list('spaces').length % PALETTE.length]);
     engine.put('spaces', s);
@@ -480,8 +481,8 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
     engine.put('lists', l);
     go('list/' + l.id);
   };
-  const addList = (spaceId: ID) => {
-    const n = prompt('List name');
+  const addList = async (spaceId: ID) => {
+    const n = await askText('List name');
     if (n) { const l = newList(spaceId, n); engine.put('lists', l); go('list/' + l.id); }
   };
   return (
@@ -622,8 +623,8 @@ function SearchModal({ onClose, onTask }: { onClose: () => void; onTask: (id: ID
   ];
   const listHere = route.startsWith('list/') ? route.slice(5) : engine.list('lists').find((l) => !l.archived)?.id;
   const commands = [
-    ...(engine.canWrite && listHere ? [{ k: 'cmd-new', icon: '＋', label: `New task in ${engine.get('lists', listHere)?.name ?? 'list'}`, hint: 'n', act: () => {
-      const title = prompt('Task name')?.trim();
+    ...(engine.canWrite && listHere ? [{ k: 'cmd-new', icon: '＋', label: `New task in ${engine.get('lists', listHere)?.name ?? 'list'}`, hint: 'n', act: async () => {
+      const title = (await askText('Task name'))?.trim();
       const list = engine.get('lists', listHere);
       const st = engine.get('spaces', list?.spaceId)?.statuses[0];
       if (title && list && st) { const t = newTask(list.id, title, st.id, engine.members.find((m) => m.id === engine.me)); engine.put('tasks', t); onTask(t.id); } else onClose();

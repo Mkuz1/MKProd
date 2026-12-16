@@ -9,6 +9,7 @@ import { api } from '../sync';
 import { Avatar, Modal, member, useApp } from '../ui';
 import type { OrderSnapshot, ShareReply } from './Share';
 import { OneDrivePicker, type PickedFile } from './OneDrivePicker';
+import { askConfirm } from '../dialogs';
 
 // ---------------------------------------------------------------- supplier links
 
@@ -65,7 +66,7 @@ export function SupplierLinks({ order }: { order: Order }) {
     } catch (e) { toast((e as Error).message); }
   };
   const revoke = async (id: string) => {
-    if (!confirm('Revoke this link? The supplier will no longer be able to open it.')) return;
+    if (!await askConfirm('Revoke this link? The supplier will no longer be able to open it.')) return;
     try { await api(`/api/workspaces/${engine.workspace.id}/shares/${id}`, { method: 'DELETE' }); engine.remove('shares', id); load(); } catch (e) { toast((e as Error).message); }
   };
   const urlFor = (id: string) => { const l = mine.find((m) => m.id === id); return l ? `${location.origin}/share/${id}#k=${l.key}` : null; };
@@ -258,7 +259,7 @@ export function Attachments({ items, onChange }: { items: Attachment[]; onChange
     } catch (e) { toast((e as Error).message); } finally { setBusy(''); }
   };
   const remove = async (a: Attachment) => {
-    if (!confirm(`Remove ${a.name}?`)) return;
+    if (!await askConfirm(`Remove ${a.name}?`)) return;
     try {
       if (a.fileId) await engine.deleteFile(a.fileId).catch(() => {});
       onChange((arr) => { const i = arr.findIndex((x) => x.id === a.id); if (i >= 0) arr.splice(i, 1); });

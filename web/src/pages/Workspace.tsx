@@ -5,6 +5,7 @@ import { fingerprint, newRecoveryCode, passwordKeys, randomPassword, recoveryKey
 import { api } from '../sync';
 import { DeleteAccountCard, DevicesCard, SecurityLogCard, TwoFactorCard, WorkspaceGovernanceCard } from './Security';
 import { TeamsChannelCard } from './TeamsChannel';
+import { askConfirm, askText } from '../dialogs';
 
 // ---------------------------------------------------------------- Docs
 
@@ -72,7 +73,7 @@ export function ChatPage({ id }: { id?: ID }) {
     <div className="row" style={{ alignItems: 'stretch', gap: 14, height: '100%' }}>
       <div className="card" style={{ width: 200, flex: 'none', padding: 8 }}>
         {channels.map((c) => <div key={c.id} className={`nav ${c.id === channel?.id ? 'on' : ''}`} onClick={() => go('chat/' + c.id)}># {c.name}</div>)}
-        <button className="btn sm" style={{ marginTop: 8 }} onClick={() => { const n = prompt('Channel name'); if (n) { const c = { id: uid(), name: n.toLowerCase().replace(/\s+/g, '-') }; engine.put('channels', c); go('chat/' + c.id); } }}>+ Channel</button>
+        <button className="btn sm" style={{ marginTop: 8 }} onClick={async () => { const n = await askText('Channel name'); if (n) { const c = { id: uid(), name: n.toLowerCase().replace(/\s+/g, '-') }; engine.put('channels', c); go('chat/' + c.id); } }}>+ Channel</button>
       </div>
       <div className="card grow col" style={{ minHeight: 400 }}>
         <h2># {channel?.name ?? 'No channel'}</h2>
@@ -253,7 +254,7 @@ export function TeamPage() {
                     await api(`${base}/members/${m.id}/password`, { body: { authKey } });
                     setShown({ title: `Temporary password for ${m.name}`, value: temp, note: 'Share it privately. They sign in with it, get new encryption keys, and should change it under Your profile. A teammate\'s app re-shares the workspace key automatically.' });
                   })}>Reset password</button>{' '}
-                  <button className="btn sm danger" disabled={busy} onClick={() => confirm(`Remove ${m.name}? The workspace key will be rotated so they can't read anything new.`) && run(async () => {
+                  <button className="btn sm danger" disabled={busy} onClick={async () => (await askConfirm(`Remove ${m.name}? The workspace key will be rotated so they can't read anything new.`)) && run(async () => {
                     await api(`${base}/members/${m.id}`, { method: 'DELETE' });
                     await engine.sync();
                     if (engine.encrypted) await engine.rotateKey();
@@ -276,7 +277,7 @@ export function TeamPage() {
               setShown({ title: `Invite code for ${email}`, value: r.code, note: 'Send this code to your teammate privately (it expires in 14 days). They create an account with that email, then enter the code under "Choose a workspace".' });
               setEmail('');
             })}>Invite</button>
-            {engine.encrypted && <button className="btn" disabled={busy} title="Create a new key version and re-encrypt everything" onClick={() => confirm('Rotate the workspace encryption key and re-encrypt all data now?') && run(() => engine.rotateKey(), 'Key rotated')}>🔄 Rotate key</button>}
+            {engine.encrypted && <button className="btn" disabled={busy} title="Create a new key version and re-encrypt everything" onClick={async () => (await askConfirm('Rotate the workspace encryption key and re-encrypt all data now?')) && run(() => engine.rotateKey(), 'Key rotated')}>🔄 Rotate key</button>}
           </div>
         )}
         <p className="small muted">Invites need the one-time code; knowing the email isn't enough. Each person's key fingerprint should match what they see on their own device.</p>
@@ -305,8 +306,8 @@ export function TeamPage() {
           }, 'Password changed; other devices were signed out')}>Change password</button>
         </div>
         <div className="row wrap">
-          <button className="btn" disabled={busy} onClick={() => {
-            const password = prompt('Enter your password to create a new recovery code (the old one stops working):');
+          <button className="btn" disabled={busy} onClick={async () => {
+            const password = await askText('Enter your password to create a new recovery code (the old one stops working):');
             if (!password) return;
             run(async () => {
               const pk = await passwordKeys(me.email, password);
