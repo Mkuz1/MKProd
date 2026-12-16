@@ -96,27 +96,31 @@ function OutlookBar() {
     setOrder({ ...o, title: cleanSubject(mail.subject).slice(0, 200), supplier: mail.fromName || mail.fromEmail, supplierEmail: mail.fromEmail, notes: `From ${from}\n\n${newestMessage(mail.body).slice(0, 1500)}` });
   };
   const listPicker = lists.length ? (
-    <select className="input" value={list?.id ?? ''} onChange={(e) => setListId(e.target.value)} style={{ maxWidth: 170 }}>
+    <select className="input" value={list?.id ?? ''} onChange={(e) => setListId(e.target.value)} title="List for the new task">
       {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
     </select>
-  ) : <button className="btn sm" onClick={addList}>＋ New list</button>;
+  ) : <button className="btn" onClick={addList}>＋ New list</button>;
 
   return (
     <div className="office-bar col">
-      <div className="small muted">📧 This email</div>
-      <div className="ellipsis" style={{ fontWeight: 600 }}>{cleanSubject(mail.subject)}</div>
-      <div className="small muted ellipsis">{from}</div>
+      <div className="office-mail">
+        <span className="ic">📧</span>
+        <span className="txt">
+          <strong className="ellipsis">{cleanSubject(mail.subject)}</strong>
+          <span className="small muted ellipsis">{mail.fromName || mail.fromEmail}</span>
+        </span>
+      </div>
       {made && (
-        <div className="row small" style={{ gap: 6 }}>
-          <span className="grow ellipsis">✅ Task created: {made.title}</span>
+        <div className="office-done small">
+          <span className="grow ellipsis">✅ Created: {made.title}</span>
           <button className="btn sm" onClick={() => openTask(made.id)}>Open</button>
         </div>
       )}
       {engine.canWrite ? (
-        <div className="row wrap" style={{ gap: 6 }}>
+        <div className="office-actions">
           {listPicker}
-          <button className="btn primary sm" disabled={!list} onClick={startTask}>＋ Task</button>
-          <button className="btn sm" onClick={makeOrder} disabled={!fin}>＋ Purchase order</button>
+          <button className="btn primary" disabled={!list} onClick={startTask}>＋ Task</button>
+          <button className="btn wide" onClick={makeOrder} disabled={!fin}>＋ Purchase order</button>
         </div>
       ) : <div className="small muted">Viewers can't add tasks in this workspace.</div>}
       {order && <OrderEditor draft={order} onClose={() => setOrder(null)} />}
