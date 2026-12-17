@@ -1,6 +1,6 @@
 # MK Prod: project status
 
-_Source of truth for this app's claude.ai chat. As of 2026-12-15._
+_Source of truth for this app's claude.ai chat. As of 2026-12-17._
 
 Team workspace for tasks, budgets, orders and contracts (project management + procurement), end-to-end encrypted, one data set on every platform.
 
@@ -14,11 +14,12 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Web app + sync server | Cloudflare Worker + D1 at **https://mkprod.mk-uz02.workers.dev** (`web/`, deploys via `deploy.yml`) |
 | Landing page | **https://mkprod.pages.dev** (`landing/`, deploys via `pages.yml` to Pages project `mkprod`) |
 | App Store / Play | Not listed. iPhone is sideload IPA / TestFlight once Apple secrets are set |
-| Microsoft Store | **In certification** (submitted 2026-12-15, 1.5.0 x64 appx, free, Productivity/Business, rated 12+ because team members chat): name "MK Prod" reserved, Store ID 9N4H7T6R6NVT, identity `MKOUSSA.MKProd`, publisher MKOUSSA. The direct Windows installer and portable exe stay |
+| Microsoft Store | **Live since 2026-12-17**: https://apps.microsoft.com/detail/9N4H7T6R6NVT (store page verified; submitted 2026-12-15, 1.5.0 x64 appx, free, Productivity/Business, rated 12+ because team members chat): name "MK Prod" reserved, Store ID 9N4H7T6R6NVT, identity `MKOUSSA.MKProd`, publisher MKOUSSA. The direct Windows installer and portable exe stay |
 | Outlook and Excel | Office add-ins (`web/public/office/outlook.xml`, `excel.xml`): install by uploading the manifest in Outlook/Excel ("Add-ins › My add-ins › Add a custom add-in"). Not in AppSource |
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-17: **Live on the Microsoft Store** (Microsoft's "processed" email; store page checked, rated Teen there): https://apps.microsoft.com/detail/9N4H7T6R6NVT. mkprod.pages.dev gets a Microsoft Store tile before the Windows direct-download tile (kept); koussa.net Windows row gets a Microsoft Store button (MK-APPS PR).
 - 2026-12-16: **Account deletion page** https://mkprod.pages.dev/delete-account (`landing/delete-account.html`): steps in the app, email route if you cannot sign in, what is deleted and kept. Google Play's Data safety form requires this link; linked from the footer, privacy page and sitemap. Both store builds (1.5.0, build 301) are in Apple review since 16 Dec; Play closed test drafts uploaded.
 
 - 2026-12-16: **Google Play + App Store (iPhone, iPad, Mac).** Play app "MK Prod: Projects & Purchasing" (`com.mkoussa.mkprod`) created on the Mkoussa account; 1.5.0 (code 201, permanent key) uploaded to the closed testing track as a draft with listing, phone/tablet screenshots and feature graphic (personal account: 12 testers x 14 days before production). App Store Connect app id 6848036636 (bundle `com.mkoussa.mkprod`, iOS + macOS): build 301 for iOS and Mac (Mac Catalyst of the iOS shell, sandbox entitlements in `ios/MKProd/MKProd-Mac.entitlements`) uploaded, listing, iPhone 6.7"/iPad 12.9"/Mac screenshots, age rating and availability set. Uploads ran from the one-off workflow in Mkuz1/mk-analyst (`store-publish/`). Store apps hide "Get the apps" (UA MKProdiOS/MKProdAndroid). Android targets SDK 36 (AGP 8.10.1); `play-bundle.yml` builds the AAB as draft release `play-bundle`. Captioned store screenshots: `tools/store_screens.py`, `store/appstore/`, `store/play/`.
@@ -54,7 +55,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 ## Open items
 - Store launch (2026-12-16): finish Play App content + testers and send the closed test; App Privacy in App Store Connect; submit iOS + Mac for review (needs the reviewer sign-in Mohamad enters); add store badges once live.
 
-- Microsoft Store: once live, add the Microsoft Store badge on mkprod.pages.dev and koussa.net (keep the direct Windows download).
+- Merge the Microsoft Store link PRs (MKProd, MK-APPS), then check mkprod.pages.dev and koussa.net.
 - **Office add-ins:** after merge and deploy, sideload `https://mkprod.mk-uz02.workers.dev/office/outlook.xml` and `/office/excel.xml` and test in real Outlook/Excel (only tested with a stubbed Office.js so far). AppSource listing needs the Microsoft 365 and Copilot program (in progress with ConsulPRO).
 - **Teams app:** after merge and deploy, upload `MK-Prod-Teams-1.0.0.zip` in Teams (custom app upload must be allowed in the tenant) and run the test checklist in `teams/README.md`. Listing in the Teams Store needs Partner Center's Microsoft 365 and Copilot program (work account + business verification); the current individual Windows developer account doesn't cover it. Mohamad decides.
 - Ship a Mac release so installed copies pick up the new update URL (old ones rely on GitHub's redirect from `mohamdbeam-star/MKProd`; keep that GitHub account so nobody claims the name).
