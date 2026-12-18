@@ -2,6 +2,8 @@ import java.io.File
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Version name comes from the repository's VERSION file; the build number from CI (or 1 locally).
@@ -15,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "com.mkoussa.mkprod"
-        minSdk = 24          // Android 7.0 and newer: every phone, tablet and foldable in use today
+        minSdk = 26          // Android 8.0 and newer (java.util.Base64, modern Keystore)
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
@@ -46,17 +48,31 @@ android {
 
     buildFeatures {
         buildConfig = true   // BuildConfig.VERSION_NAME is used in the user agent
+        compose = true
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
-    implementation("androidx.core:core:1.13.1")
-    // Jetpack WindowManager: hinge position and posture on foldables (book, tabletop, flat).
-    implementation("androidx.window:window:1.3.0")
-    implementation("androidx.window:window-java:1.3.0")
+    val bom = platform("androidx.compose:compose-bom:2025.05.00")
+    implementation(bom)
+    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

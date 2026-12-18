@@ -17,7 +17,7 @@ struct MKCard: ViewModifier {
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         // Built with the macOS 26 SDK: real Liquid Glass when running on macOS 26.
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, iOS 26.0, *) {
             content.glassEffect(glass, in: .rect(cornerRadius: radius))
         } else {
             frosted(content)
@@ -37,7 +37,7 @@ struct MKCard: ViewModifier {
     }
 
     #if compiler(>=6.2)
-    @available(macOS 26.0, *)
+    @available(macOS 26.0, iOS 26.0, *)
     private var glass: Glass {
         var g: Glass = .regular
         if let tint { g = g.tint(tint) }
