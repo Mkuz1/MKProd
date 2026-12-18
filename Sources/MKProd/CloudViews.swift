@@ -23,7 +23,7 @@ struct CloudSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("MK Prod syncs through your team's MK Prod server on Cloudflare — the same address as the website. Everything is end-to-end encrypted on this Mac before upload.")
+                Text("MK Prod syncs through your team's MK Prod server on Cloudflare — the same address as the website. Everything is end-to-end encrypted on this \(Platform.isMac ? "Mac" : "device") before upload.")
                     .font(.callout).foregroundStyle(.secondary)
                 TextField("Server address", text: $url, prompt: Text("https://mkprod.<you>.workers.dev"))
                 HStack {
@@ -89,7 +89,7 @@ struct CloudSettingsView: View {
                             Spacer()
                             Button("Forgot password?") { recovering = true }.buttonStyle(.link)
                         }
-                        Text("Your password never leaves this Mac: it's stretched here and unlocks your encryption keys, which are stored in the Keychain. New passwords need 10+ characters.")
+                        Text("Your password never leaves this \(Platform.isMac ? "Mac" : "device"): it's stretched here and unlocks your encryption keys, which are stored in the Keychain. New passwords need 10+ characters.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } header: { Text("2 · Account") }
@@ -352,7 +352,7 @@ struct TeamSection: View {
                         Picker("", selection: Binding(get: { m.role }, set: { r in act { try await cloud.setRole(m.id, r) } })) {
                             Text("Admin").tag("admin"); Text("Member").tag("member"); Text("Viewer").tag("viewer")
                         }
-                        .labelsHidden().frame(width: 100)
+                        .labelsHidden().mkWidth(100)
                         Button("Reset password") {
                             act {
                                 let temp = try await cloud.resetPassword(m.id)
@@ -389,7 +389,7 @@ struct TeamSection: View {
                     Picker("", selection: $inviteRole) {
                         Text("Admin").tag("admin"); Text("Member").tag("member"); Text("Viewer").tag("viewer")
                     }
-                    .labelsHidden().frame(width: 100)
+                    .labelsHidden().mkWidth(100)
                     Button("Invite") {
                         let e = inviteEmail.trimmingCharacters(in: .whitespaces)
                         act {

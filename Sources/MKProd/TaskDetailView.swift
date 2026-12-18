@@ -152,7 +152,7 @@ struct TaskDetailView: View {
                             }
                         }
                     }
-                    TextField("Add tag", text: $newTag).textFieldStyle(.roundedBorder).frame(width: 140)
+                    TextField("Add tag", text: $newTag).textFieldStyle(.roundedBorder).mkWidth(140)
                         .onSubmit {
                             let t = newTag.trimmingCharacters(in: .whitespaces).lowercased()
                             if !t.isEmpty && !task.tags.contains(t) { store.updateTask(taskId) { $0.tags.append(t) } }
@@ -178,7 +178,7 @@ struct TaskDetailView: View {
     }
 
     private func propLabel(_ t: String, _ icon: String) -> some View {
-        Label(t, systemImage: icon).foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
+        Label(t, systemImage: icon).foregroundStyle(.secondary).mkWidth(120, alignment: .leading)
     }
 
     @ViewBuilder
@@ -189,7 +189,7 @@ struct TaskDetailView: View {
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
                     ForEach(fields) { f in
                         GridRow {
-                            Text(f.name + ((f.required ?? false) ? " *" : "")).foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
+                            Text(f.name + ((f.required ?? false) ? " *" : "")).foregroundStyle(.secondary).mkWidth(120, alignment: .leading)
                                 .help((f.required ?? false) ? "Required before closing" : "")
                             CustomFieldEditor(taskId: taskId, field: f)
                         }

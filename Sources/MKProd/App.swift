@@ -74,7 +74,7 @@ struct MKProdApp: App {
         }
 
         Settings {
-            SettingsView().environment(store).frame(width: 720, height: 620)
+            SettingsView().environment(store).mkSheet(720, 620)
         }
 
         MenuBarExtra {

@@ -436,7 +436,7 @@ struct TaskChartView: View {
     private func controls(total: Double) -> some View {
         HStack(spacing: 12) {
             Picker("", selection: $style) { ForEach(ChartStyle.allCases) { Text($0.rawValue).tag($0) } }
-                .pickerStyle(.segmented).frame(width: 200).labelsHidden()
+                .pickerStyle(.segmented).mkWidth(200).labelsHidden()
             Picker("Group by", selection: $group) {
                 Text("Status").tag(ChartGroup.status)
                 Text("Priority").tag(ChartGroup.priority)
@@ -636,12 +636,12 @@ private struct PortfolioRowView: View {
                 Text(r.name)
                 Text(store.space(r.spaceId)?.name ?? "").font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 190, alignment: .leading)
+            .mkWidth(190, alignment: .leading)
             Text(r.health.rawValue.uppercased()).font(.caption2.bold()).foregroundStyle(r.health.color)
                 .padding(.horizontal, 6).padding(.vertical, 2).background(r.health.color.opacity(0.15), in: Capsule())
                 .frame(width: 90, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                ProgressView(value: Double(r.progress), total: 100).tint(r.health.color).frame(width: 110)
+                ProgressView(value: Double(r.progress), total: 100).tint(r.health.color).mkWidth(110)
                 Text(r.expected > 0 && r.health != .done ? "\(r.progress)% · expected \(r.expected)%" : "\(r.progress)%").font(.caption2).foregroundStyle(.secondary)
             }
             AvatarStack(ids: r.owners, size: 20).frame(width: 70, alignment: .leading)
@@ -698,14 +698,14 @@ struct ResourcesView: View {
                 }
                 Button { from = from.adding(days: 7) } label: { Image(systemName: "chevron.right") }
                 Picker("", selection: $weeks) { Text("4 wk").tag(4); Text("8 wk").tag(8); Text("12 wk").tag(12) }
-                    .pickerStyle(.segmented).frame(width: 170).labelsHidden()
+                    .pickerStyle(.segmented).mkWidth(170).labelsHidden()
             }
             .padding(16)
             Divider()
             ScrollView([.horizontal, .vertical]) {
                 Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
                     GridRow {
-                        Text("Person · capacity").font(.caption.bold()).foregroundStyle(.secondary).frame(width: 230, alignment: .leading)
+                        Text("Person · capacity").font(.caption.bold()).foregroundStyle(.secondary).mkWidth(230, alignment: .leading)
                         ForEach(starts, id: \.self) { s in
                             Text(s.formatted(.dateTime.month(.abbreviated).day())).font(.caption.bold()).foregroundStyle(.secondary).frame(width: 84)
                         }
@@ -741,7 +741,7 @@ struct ResourcesView: View {
             Spacer()
             Button { editing = m.id } label: { Image(systemName: "gearshape") }.buttonStyle(.borderless).help("Capacity and time off")
         }
-        .frame(width: 230)
+        .mkWidth(230)
     }
 
     private func weekCell(_ memberId: UUID, _ weekStart: Date, tasks: [TaskItem]) -> some View {
@@ -822,7 +822,7 @@ private struct ResourceEditor: View {
             HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
         }
         .padding(20)
-        .frame(width: 560)
+        .mkWidth(560)
     }
 }
 
@@ -857,7 +857,7 @@ struct ContentDirectoryView: View {
                 Text("Content directory").font(.title2.bold())
                 Text("\(all.count) items").foregroundStyle(.secondary)
                 Spacer()
-                TextField("Search names and locations", text: $query).textFieldStyle(.roundedBorder).frame(width: 240)
+                TextField("Search names and locations", text: $query).textFieldStyle(.roundedBorder).mkWidth(240)
                 Picker("", selection: $type) {
                     Text("All types").tag("")
                     ForEach(Array(Set(all.map(\.type))).sorted(), id: \.self) { Text($0).tag($0) }

@@ -259,3 +259,37 @@ extension View {
     func onExitCommand(perform action: (() -> Void)?) -> some View { self }
 }
 #endif
+
+extension View {
+    /// A fixed width on the Mac; on iPhone and iPad at most that wide, so narrow screens don't
+    /// push the layout off the edges.
+    @ViewBuilder func mkWidth(_ width: CGFloat, alignment: Alignment = .center) -> some View {
+        #if os(macOS)
+        frame(width: width, alignment: alignment)
+        #else
+        frame(maxWidth: width, alignment: alignment)
+        #endif
+    }
+
+    /// A sheet's fixed size on the Mac; iPhone and iPad size sheets themselves.
+    @ViewBuilder func mkSheet(_ width: CGFloat, _ height: CGFloat) -> some View {
+        #if os(macOS)
+        frame(width: width, height: height)
+        #else
+        self
+        #endif
+    }
+}
+
+/// An HStack that scrolls sideways on iPhone, where a Mac toolbar row doesn't fit.
+struct PhoneHScroll<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        if Platform.isPhone {
+            ScrollView(.horizontal, showsIndicators: false) { HStack(content: content) }
+        } else {
+            HStack(content: content)
+        }
+    }
+}

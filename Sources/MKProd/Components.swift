@@ -227,7 +227,7 @@ struct DatePopoverButton: View {
                     }
                 }
                 .padding()
-                .frame(width: 280)
+                .mkWidth(280)
             }
     }
 }
@@ -294,7 +294,7 @@ struct NamePrompt: View {
             }
         }
         .padding(20)
-        .frame(width: 340)
+        .mkWidth(340)
         .onAppear { text = initial }
     }
 

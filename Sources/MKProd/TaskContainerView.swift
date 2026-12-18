@@ -168,19 +168,36 @@ struct TaskContainerView: View {
                 activeView = nil; groupBy = .status; sortBy = .manual; filter = TaskFilter()
             })
             .padding(.horizontal, -16)
-            Picker("View", selection: $modeRaw) {
-                ForEach(ViewMode.allCases) { m in Label(m.rawValue, systemImage: m.icon).tag(m.rawValue) }
+            if Platform.isPhone {
+                Picker("View", selection: $modeRaw) {
+                    ForEach(ViewMode.allCases) { m in Label(m.rawValue, systemImage: m.icon).tag(m.rawValue) }
+                }
+                .pickerStyle(.menu)
+            } else {
+                Picker("View", selection: $modeRaw) {
+                    ForEach(ViewMode.allCases) { m in Label(m.rawValue, systemImage: m.icon).tag(m.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 10)
     }
 
     @ViewBuilder
+    @ViewBuilder
     private var breadcrumb: some View {
+        if Platform.isPhone {
+            ScrollView(.horizontal, showsIndicators: false) { breadcrumbRow }
+        } else {
+            breadcrumbRow
+        }
+    }
+
+    @ViewBuilder
+    private var breadcrumbRow: some View {
         HStack(spacing: 6) {
             if case .list(let id) = location, let l = store.list(id) {
                 if let s = store.space(l.spaceId) { Text(s.name).foregroundStyle(.secondary) ; Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary) }
@@ -195,8 +212,27 @@ struct TaskContainerView: View {
         }
     }
 
+    @ViewBuilder
     private var filterBar: some View {
-        HStack(spacing: 10) {
+        if Platform.isPhone {
+            VStack(spacing: 8) {
+                quickAdd.frame(maxWidth: .infinity)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) { filterControls }
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        } else {
+            HStack(spacing: 10) {
+                quickAdd.frame(minWidth: 200, maxWidth: 320)
+                Spacer(minLength: 8)
+                filterControls
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        }
+    }
+
+    private var quickAdd: some View {
             HStack {
                 Image(systemName: "plus.circle.fill").foregroundStyle(Color.accentColor)
                 TextField("Add a task and press Return (⌘N)", text: $quickTitle)
@@ -206,13 +242,13 @@ struct TaskContainerView: View {
             }
             .padding(6)
             .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
-            .frame(minWidth: 200, maxWidth: 320)
+    }
 
-            Spacer(minLength: 8)
-
+    @ViewBuilder
+    private var filterControls: some View {
             HStack(spacing: 4) {
                 Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.secondary)
-                TextField("Filter", text: $filter.search).textFieldStyle(.roundedBorder).frame(width: 110)
+                TextField("Filter", text: $filter.search).textFieldStyle(.roundedBorder).mkWidth(110)
             }
             Menu {
                 Picker("Assignee", selection: $filter.assignee) {
@@ -248,8 +284,6 @@ struct TaskContainerView: View {
                 .fixedSize()
             Picker("Sort", selection: $sortBy) { ForEach(SortBy.allCases) { Text($0.rawValue).tag($0) } }
                 .fixedSize()
-        }
-        .padding(.horizontal, 16).padding(.vertical, 8)
     }
 
     private var activeFilterCount: Int {
@@ -728,7 +762,7 @@ struct BoardView: View {
             }
         }
         .padding(8)
-        .frame(width: 280)
+        .mkWidth(280)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: 10)

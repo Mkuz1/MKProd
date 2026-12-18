@@ -39,7 +39,7 @@ struct ContentView: View {
                             Spacer()
                             Text("⌘K").font(.caption).foregroundStyle(.tertiary)
                         }
-                        .frame(width: 300)
+                        .mkWidth(300)
                     }
                 }
             }

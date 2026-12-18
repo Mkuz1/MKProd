@@ -336,7 +336,7 @@ struct SavedViewsBar: View {
     private var savePopover: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Save view").font(.headline)
-            TextField("Name, e.g. My open bugs", text: $name).textFieldStyle(.roundedBorder).frame(width: 260)
+            TextField("Name, e.g. My open bugs", text: $name).textFieldStyle(.roundedBorder).mkWidth(260)
                 .onSubmit(save)
             Toggle("Private: only you see it", isOn: $makePrivate)
             Toggle("Open this view first here", isOn: $makeDefault)
@@ -476,7 +476,7 @@ struct TimeInStatusView: View {
             ForEach(rows, id: \.statusId) { r in
                 HStack(spacing: 8) {
                     Text((r.status?.name ?? "Removed status") + (r.current ? " · now" : ""))
-                        .font(.caption.weight(r.current ? .bold : .regular)).frame(width: 120, alignment: .leading).lineLimit(1)
+                        .font(.caption.weight(r.current ? .bold : .regular)).mkWidth(120, alignment: .leading).lineLimit(1)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.primary.opacity(0.06))
