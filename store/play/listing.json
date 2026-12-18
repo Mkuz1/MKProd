@@ -8,5 +8,5 @@
   "website": "https://mkprod.pages.dev",
   "privacyPolicy": "https://mkprod.pages.dev/privacy",
   "releaseNotes": "New native Android app: faster, works with Android's own controls and keeps your keys in the Android Keystore. Tasks, approvals, orders, budgets, contracts, docs and chat, end-to-end encrypted.",
-  "versionName": "1.5.0"
+  "versionName": "1.6.0"
 }
