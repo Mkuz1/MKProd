@@ -222,7 +222,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
 }
 
 /* ================================================================
-   Liquid glass theme: translucent layered surfaces over a soft, tinted backdrop.
+   MK Glass theme: translucent layered surfaces over a soft, tinted backdrop.
    Structural surfaces (sidebar, top bar, drawers, dialogs) blur what is behind them;
    cards are lighter, frosted panes so dozens on one page stay cheap to draw.
    ================================================================ */

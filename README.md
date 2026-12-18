@@ -2,7 +2,7 @@
 
 A team workspace for tasks, budgets, orders and contracts, in three forms that share one encrypted data set:
 
-- **Mac app** (native SwiftUI, Liquid Glass design on macOS 26, local-first; data in `~/Library/Application Support/MKProd/workspace.json`)
+- **Mac app** (native SwiftUI, MK Glass design on macOS 26, local-first; data in `~/Library/Application Support/MKProd/workspace.json`)
 - **Website** at https://mkprod.mk-uz02.workers.dev (same glass design)
 - **Windows app** (`.exe`, per user, no admin rights), **Android app** (`.apk`, made for foldables: book and tabletop postures) and **iPhone/iPad app**: **[WINDOWS.md](WINDOWS.md)**, **[ANDROID.md](ANDROID.md)**, **[IOS.md](IOS.md)**
 
@@ -10,7 +10,7 @@ It's an original implementation: project management (spaces, lists, tasks, white
 
 ## Install
 
-- **Mac:** [Releases → MK Prod for Mac](https://github.com/Mkuz1/MKProd/releases): open the `.dmg`, drag MK Prod to Applications. First launch: macOS says it "could not verify MK Prod is free of malware" because the build is not yet notarized with Apple: click Done, then System Settings → Privacy & Security → **Open Anyway** (once per install). See [MAC_SIGNING.md](MAC_SIGNING.md) to remove the warning with an Apple Developer account. Universal (Apple Silicon + Intel), macOS 14+, Liquid Glass on macOS 26.
+- **Mac:** [Releases → MK Prod for Mac](https://github.com/Mkuz1/MKProd/releases): open the `.dmg`, drag MK Prod to Applications. First launch: macOS says it "could not verify MK Prod is free of malware" because the build is not yet notarized with Apple: click Done, then System Settings → Privacy & Security → **Open Anyway** (once per install). See [MAC_SIGNING.md](MAC_SIGNING.md) to remove the warning with an Apple Developer account. Universal (Apple Silicon + Intel), macOS 14+, MK Glass on macOS 26.
 - **Windows:** [Releases → MK Prod for Windows](https://github.com/Mkuz1/MKProd/releases): per-user setup or portable `.exe`, no admin rights. See [WINDOWS.md](WINDOWS.md).
 - **Android:** [Releases → MK Prod for Android](https://github.com/Mkuz1/MKProd/releases): `.apk` for Android 7+, phones, tablets and foldables. See [ANDROID.md](ANDROID.md).
 - **iPhone / iPad:** Safari → Share → **Add to Home Screen** today; the native app through TestFlight once the Apple Developer secrets are set, or sideload the `.ipa` from [Releases](https://github.com/Mkuz1/MKProd/releases). See [IOS.md](IOS.md).

@@ -7,7 +7,7 @@ import { APP_BUILD, APP_VERSION } from '../version';
 interface AppInfo { platform: string; version: string | null; publishedAt?: string; page?: string; assets?: { name: string; url: string; size?: number }[] }
 
 const META: Record<string, { title: string; icon: string; pick: (a: { name: string }) => number; note: string }> = {
-  mac: { title: 'Mac', icon: '🍎', pick: (a) => (a.name.endsWith('.dmg') ? 0 : 1), note: 'Open the .dmg and drag MK Prod to Applications. First launch: System Settings → Privacy & Security → Open Anyway (once). macOS 14 or newer; Liquid Glass design on macOS 26.' },
+  mac: { title: 'Mac', icon: '🍎', pick: (a) => (a.name.endsWith('.dmg') ? 0 : 1), note: 'Open the .dmg and drag MK Prod to Applications. First launch: System Settings → Privacy & Security → Open Anyway (once). macOS 14 or newer; MK Glass design on macOS 26.' },
   windows: { title: 'Windows', icon: '🪟', pick: (a) => (a.name.includes('portable') ? 1 : 0), note: 'Setup installs for your user only (no admin rights). SmartScreen may say "Windows protected your PC" the first time: More info → Run anyway. The portable .exe needs no installation.' },
   android: { title: 'Android', icon: '🤖', pick: () => 0, note: 'Download on the phone and open the .apk; allow installs from your browser when asked, and choose "Install anyway" if Play Protect warns. Android 7 or newer, phones, tablets and foldables (book and tabletop postures).' },
   ios: { title: 'iPhone & iPad', icon: '📱', pick: () => 0, note: 'Quickest: open this site in Safari → Share → Add to Home Screen (full app, same icon, no account needed). The native app comes through TestFlight once the Apple Developer account is set up; the .ipa below is for sideloading with Sideloadly or AltStore.' },
