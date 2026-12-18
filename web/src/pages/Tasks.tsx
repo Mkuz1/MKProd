@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { LineIcon } from '../icons';
 import { ID, SavedView, Space, Task, addDays, fmtDate, fromInputDate, iso, newTask, startOfDay, toInputDate, uid, PRIORITIES } from '../model';
 import { Avatar, Avatars, Empty, Flag, Markdown, PrioritySelect, Seg, StatusPill, Tag, isClosed, member, statusOf, useApp } from '../ui';
 import type { SyncEngine } from '../sync';
@@ -116,10 +117,10 @@ export function HomePage() {
     <div className="col" style={{ gap: 16 }}>
       <div><h1>{h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, {name}</h1><div className="muted">{new Date().toLocaleDateString(undefined, { dateStyle: 'full' })}</div></div>
       <div className="grid g4">
-        <Stat label="Overdue" n={buckets[0][1].length} color="var(--red)" />
-        <Stat label="Due today" n={buckets[1][1].length} color="var(--orange)" />
-        <Stat label="Assigned to me" n={mine.length} color="var(--blue)" />
-        <Stat label="Approvals waiting" n={approvals.length} color="var(--accent)" onClick={() => go('approvals')} />
+        <Stat label="Overdue" n={buckets[0][1].length} icon="warning" />
+        <Stat label="Due today" n={buckets[1][1].length} icon="sun" />
+        <Stat label="Assigned to me" n={mine.length} icon="person" />
+        <Stat label="Approvals waiting" n={approvals.length} icon="check" onClick={() => go('approvals')} />
       </div>
       <div className="grid g2">
         <div className="card">
@@ -180,10 +181,12 @@ function toLocalInput(d: Date) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function Stat({ label, n, color, onClick }: { label: string; n: number; color: string; onClick?: () => void }) {
+/** White tile with a blue icon, the number and a label (same as the apps' Home tiles). */
+function Stat({ label, n, icon, onClick }: { label: string; n: number; icon: string; onClick?: () => void }) {
   return (
-    <div className="kpi" style={{ background: `color-mix(in srgb, ${color} 10%, transparent)`, cursor: onClick ? 'pointer' : undefined }} onClick={onClick}>
-      <div><div className="v" style={{ fontSize: 24 }}>{n}</div><div className="l">{label}</div></div>
+    <div className={'kpi stat' + (onClick ? ' tap' : '')} onClick={onClick}>
+      <span className="stat-ic"><LineIcon name={icon} size={22} /></span>
+      <div className="v">{n}</div><div className="l">{label}</div>
     </div>
   );
 }
