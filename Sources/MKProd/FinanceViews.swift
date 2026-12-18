@@ -175,7 +175,7 @@ struct DataMenu: View {
     }
 }
 
-func saveText(_ text: String, name: String) {
+@MainActor func saveText(_ text: String, name: String) {
     Platform.save(name: name, types: [.plainText]) { url in try text.write(to: url, atomically: true, encoding: .utf8) }
 }
 

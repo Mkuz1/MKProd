@@ -196,7 +196,7 @@ enum Platform {
     #endif
 
     /// The notification posted when the app comes back to the front.
-    static var didBecomeActive: Notification.Name {
+    nonisolated static var didBecomeActive: Notification.Name {
         #if os(macOS)
         NSApplication.didBecomeActiveNotification
         #else
@@ -214,7 +214,7 @@ struct SettingsButton<Label: View>: View {
         #if os(macOS)
         SettingsLink(label: label)
         #else
-        Button { store.showSettings = true } label: label
+        Button(action: { store.showSettings = true }, label: label)
         #endif
     }
 }
