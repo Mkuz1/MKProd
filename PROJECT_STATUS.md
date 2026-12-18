@@ -10,7 +10,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 |---|---|
 | Version | **1.6.0** on every platform (native iPhone/iPad and Android apps) (single `VERSION` file; `scripts/release.sh` bumps it) |
 | Platforms | Mac (SwiftUI, universal), iPhone/iPad (the same SwiftUI code, iOS 17+; Mac App Store via Catalyst), Android (native Kotlin + Compose, Android 8+), Windows (.exe, per user), Web |
-| Downloads | GitHub releases in this repo, one tag per platform (`mac-v1.5.0`, `windows-v1.5.0`, `ios-v1.5.0`, …) |
+| Downloads | GitHub releases in this repo, one tag per platform (`mac-v1.6.0`, `windows-v1.6.0`, `android-v1.6.0`, `ios-v1.6.0`) |
 | Web app + sync server | Cloudflare Worker + D1 at **https://mkprod.mk-uz02.workers.dev** (`web/`, deploys via `deploy.yml`) |
 | Landing page | **https://mkprod.pages.dev** (`landing/`, deploys via `pages.yml` to Pages project `mkprod`) |
 | App Store / Play | Not listed. iPhone is sideload IPA / TestFlight once Apple secrets are set |
@@ -19,6 +19,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-18: **Released 1.6.0** (#36 merged): GitHub releases `mac-v1.6.0`, `windows-v1.6.0`, `android-v1.6.0` (native APK), `ios-v1.6.0` (unsigned native IPA); website redeployed (version.json 1.6.0). Microsoft Store still 1.5.0 until a new submission.
 - 2026-12-18: **1.6.0 native builds on the test tracks** (not submitted for review): TestFlight iOS 1.6.0 (322) and Mac Catalyst 1.6.0 (322); Play closed testing (alpha) draft 1.6.0 code 208, listing text updated. Uploaded by mk-analyst `store-publish` (branch claude/project-thread-eehve9) from MKProd claude/kind-darwin-00yzm8. App Store: iOS 1.5.0 (web shell) is live; Mac 1.5.0 build 301 still waiting for review.
 - 2026-12-18: **Version 1.6.0** (Mohamad): App Store iOS 1.5.0 (web shell, build 301) is already live, so the native apps ship as 1.6.0 on every platform. Revoked the 10 leftover "Apple Development: Created via API" certificates from CI runs that had filled Apple's certificate limit (personal, Distribution, Developer ID, Installer and Pass Type ID certificates untouched); the mk-analyst store-publish workflow now revokes the development certificate each Apple run creates.
 - 2026-12-18: **Native apps merged (#34)** and sent to test tracks, not to review: iOS + Mac Catalyst builds to TestFlight and the Android bundle to Play closed testing (draft), through the mk-analyst `store-publish` workflow (Mohamad: test on devices first; 1.5.0 kept, new build numbers; build 301 to be replaced by the native build when submitting). Added in-app **account deletion** to the iPhone/iPad/Mac and Android apps (`DELETE /api/me` with the password's auth key, as on the website; Apple requires it). Play listing and App Store review notes now describe the native apps.
