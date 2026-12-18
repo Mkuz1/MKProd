@@ -13,7 +13,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(greeting + ", " + (store.me.name.split(separator: " ").first.map(String.init) ?? "")).font(.largeTitle.bold())
+                    Text(greeting + ", " + (store.me.name.split(separator: " ").first.map(String.init) ?? "")).font(.system(.largeTitle, design: .rounded, weight: .bold))
                     Text(Date().formatted(date: .complete, time: .omitted)).foregroundStyle(.secondary)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: Platform.isPhone ? 2 : 4), spacing: 12) {
@@ -40,6 +40,9 @@ struct HomeView: View {
             .padding(Platform.isPhone ? 16 : 24)
         }
         .navigationTitle("Home")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 
     private var greeting: String {
@@ -48,27 +51,40 @@ struct HomeView: View {
     }
 
     private func stat(_ title: String, _ n: Int, _ c: Color, _ icon: String) -> some View {
-        HStack {
-            Image(systemName: icon).font(.title2).foregroundStyle(c)
-            VStack(alignment: .leading) {
-                Text("\(n)").font(.title.bold())
-                Text(title).font(.caption).foregroundStyle(.secondary)
+        Button { store.selection = .myTasks } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.headline)
+                    .foregroundStyle(c)
+                    .frame(width: 34, height: 34)
+                    .background(c.opacity(0.15), in: Circle())
+                Text("\(n)")
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .contentTransition(.numericText())
+                    .foregroundStyle(.primary)
+                Text(title).font(.footnote.weight(.medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .contentShape(Rectangle())
         }
-        .padding(14)
-        .background(c.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .buttonStyle(MKPressStyle())
+        .mkCard(radius: 22, tint: c.opacity(0.10), interactive: true)
     }
 
     private func card<C: View>(_ title: String, icon: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: icon).font(.headline)
+        VStack(alignment: .leading, spacing: 12) {
+            Label {
+                Text(title).font(.headline)
+            } icon: {
+                Image(systemName: icon).foregroundStyle(Color.accentColor)
+            }
             content()
             Spacer(minLength: 0)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 240, alignment: .topLeading)
-        .mkCard(radius: 12)
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: Platform.isPhone ? 0 : 240, alignment: .topLeading)
+        .mkCard(radius: 24)
     }
 
     private var myWork: some View {

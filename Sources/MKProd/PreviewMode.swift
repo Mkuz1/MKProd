@@ -30,6 +30,8 @@ enum PreviewMode {
         case "dashboard": store.selection = .finDashboard
         case "docs": store.selection = .docs
         case "settings": store.selection = .home; store.showSettings = true
+        case "approvals": store.selection = .finApprovals
+        case "more": store.selection = nil
         default: store.selection = .home
         }
     }

@@ -13,42 +13,17 @@ struct ContentView: View {
 
     private var workspace: some View {
         @Bindable var store = store
-        return NavigationSplitView {
-            SidebarView()
-                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 340)
-        } detail: {
-            DetailRouter(item: store.selection ?? .home)
-                .id(store.selection)
-                .background(MKBackdrop())
+        return Group {
+            if Platform.isPhone {
+                PhoneTabsView()
+            } else {
+                splitView
+            }
         }
         .inspector(isPresented: Binding(get: { store.openTaskId != nil }, set: { if !$0 { store.openTaskId = nil } })) {
             if let id = store.openTaskId, store.task(id) != nil {
                 TaskDetailView(taskId: id)
                     .inspectorColumnWidth(min: 340, ideal: 440, max: 700)
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Button { store.showCommandPalette = true } label: {
-                    if Platform.isPhone {
-                        Image(systemName: "magnifyingglass")
-                    } else {
-                        HStack {
-                            Image(systemName: "magnifyingglass")
-                            Text("Search tasks, docs, lists…").foregroundStyle(.secondary)
-                            Spacer()
-                            Text("⌘K").font(.caption).foregroundStyle(.tertiary)
-                        }
-                        .mkWidth(300)
-                    }
-                }
-            }
-            ToolbarItem { TimerToolbarButton() }
-            ToolbarItem {
-                Button { store.selection = .inbox } label: {
-                    Image(systemName: store.unreadCount > 0 ? "bell.badge.fill" : "bell")
-                }
-                .help("Inbox (\(store.unreadCount) unread)")
             }
         }
         .sheet(isPresented: $store.showCommandPalette) { CommandPalette() }
@@ -70,6 +45,37 @@ struct ContentView: View {
         .alert("MK Prod", isPresented: Binding(get: { store.lastError != nil }, set: { if !$0 { store.lastError = nil } })) {
             Button("OK") { store.lastError = nil }
         } message: { Text(store.lastError ?? "") }
+    }
+
+    private var splitView: some View {
+        NavigationSplitView {
+            SidebarView()
+                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 340)
+        } detail: {
+            DetailRouter(item: store.selection ?? .home)
+                .id(store.selection)
+                .background(MKBackdrop())
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button { store.showCommandPalette = true } label: {
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                        Text("Search tasks, docs, lists…").foregroundStyle(.secondary)
+                        Spacer()
+                        Text("⌘K").font(.caption).foregroundStyle(.tertiary)
+                    }
+                    .mkWidth(300)
+                }
+            }
+            ToolbarItem { TimerToolbarButton() }
+            ToolbarItem {
+                Button { store.selection = .inbox } label: {
+                    Image(systemName: store.unreadCount > 0 ? "bell.badge.fill" : "bell")
+                }
+                .help("Inbox (\(store.unreadCount) unread)")
+            }
+        }
     }
 }
 
@@ -139,32 +145,5 @@ struct TimerToolbarButton: View {
 /// Shown until the person is signed in and has opened a shared workspace. There is no local-only
 /// mode: everything lives in the shared workspace and syncs to every device.
 struct OnboardingView: View {
-    @Environment(Store.self) private var store
-
-    var body: some View {
-        ZStack {
-            MKBackdrop()
-            VStack(spacing: 14) {
-                HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 12).fill(LinearGradient(colors: [Color(hex: "#7B68EE"), Color(hex: "#D6409F")], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 44, height: 44).overlay(Text("MK").font(.headline.bold()).foregroundStyle(.white))
-                    VStack(alignment: .leading) {
-                        Text("MK Prod").font(.title2.bold())
-                        Text(store.cloud.isSignedIn ? "Choose the workspace to open." : "Sign in to your team workspace.").foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 6)
-                CloudSettingsView()
-                    .frame(maxHeight: 560)
-            }
-            .padding(20)
-            .frame(maxWidth: 620)
-            .mkCard(radius: 20)
-            .padding(Platform.isPhone ? 12 : 30)
-        }
-        #if os(macOS)
-        .frame(minWidth: 760, minHeight: 640)
-        #endif
-    }
+    var body: some View { WelcomeView() }
 }
