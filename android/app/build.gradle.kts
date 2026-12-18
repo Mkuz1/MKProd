@@ -14,6 +14,7 @@ val appVersionCode = (System.getenv("APP_VERSION_CODE") ?: "1").toInt()
 android {
     namespace = "com.mkoussa.mkprod"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"   // what .github/workflows/android.yml installs
 
     defaultConfig {
         applicationId = "com.mkoussa.mkprod"

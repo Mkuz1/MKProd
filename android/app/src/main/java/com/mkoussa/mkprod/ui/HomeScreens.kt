@@ -1,0 +1,190 @@
+package com.mkoussa.mkprod.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.mkoussa.mkprod.crypto.E2E
+import com.mkoussa.mkprod.data.Cloud
+import com.mkoussa.mkprod.data.SyncStatus
+import com.mkoussa.mkprod.data.Work
+import com.mkoussa.mkprod.data.date
+import com.mkoussa.mkprod.data.str
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+private fun Stat(label: String, value: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Card(modifier.clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f))) {
+        Column(Modifier.padding(14.dp)) {
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = color)
+            Text(label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+fun HomeScreen(nav: Nav, cloud: Cloud, work: Work) {
+    @Suppress("UNUSED_VARIABLE") val rev = cloud.revision
+    val due = work.dueTodayOrOverdue()
+    val mine = work.tasks().count { work.isMine(it) && !work.isClosed(it) }
+    val overdue = due.count { work.isOverdue(it) }
+    val approvals = work.approvals()
+    RefreshList(cloud) {
+        item("hello") {
+            val name = cloud.session?.name?.ifEmpty { null } ?: cloud.session?.email ?: ""
+            Text("Hello, ${name.substringBefore(" ")}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        }
+        item("stats") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Stat("My open tasks", "$mine", Brand, Modifier.weight(1f)) { nav.select(Tab.Tasks) }
+                Stat("Overdue", "$overdue", Color(0xFFEF4444), Modifier.weight(1f)) {}
+                Stat("To approve", "${approvals.size}", Color(0xFFF59E0B), Modifier.weight(1f)) { nav.select(Tab.Finance) }
+                Stat("Unread", "${work.unreadCount()}", Color(0xFF3B82F6), Modifier.weight(1f)) { nav.select(Tab.Inbox) }
+            }
+        }
+        header("Due today & overdue")
+        if (due.isEmpty()) empty("All clear 🎉")
+        due.forEach { t -> item(key = "due-" + t.str("id")) { TaskRow(t, work, showList = true) { nav.go(Tab.Tasks, Dest.Task(t.str("id"))) } } }
+        if (approvals.isNotEmpty()) {
+            header("Waiting for your approval")
+            approvals.take(5).forEach { o -> item(key = "ap-" + o.str("id")) { OrderRow(o, work) { nav.go(Tab.Finance, Dest.Order(o.str("id"))) } } }
+        }
+    }
+}
+
+@Composable
+fun InboxScreen(nav: Nav, cloud: Cloud, work: Work) {
+    @Suppress("UNUSED_VARIABLE") val rev = cloud.revision
+    val items = work.inbox()
+    RefreshList(cloud) {
+        if (items.any { !it.optBoolean("read") }) item("readall") {
+            TextButton({ items.filter { !it.optBoolean("read") }.forEach { work.markRead(it) } }) { Icon(Icons.Default.DoneAll, null); Text(" Mark all read") }
+        }
+        if (items.isEmpty()) empty("Nothing new. Assignments, mentions and approvals show up here.")
+        items.forEach { n ->
+            item(key = n.str("id")) {
+                val unread = !n.optBoolean("read")
+                Card(
+                    Modifier.fillMaxWidth().clickable {
+                        work.markRead(n)
+                        cloud.get("tasks", n.str("taskId"))?.let { nav.go(Tab.Tasks, Dest.Task(it.str("id"))) }
+                    },
+                    colors = if (unread) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer) else CardDefaults.cardColors(),
+                ) {
+                    ListItem(
+                        headlineContent = { Text(n.str("text"), fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal) },
+                        supportingContent = { n.date("date")?.let { Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(it)) } },
+                        trailingContent = { IconButton({ work.clear(n) }) { Icon(Icons.Default.Close, "Clear") } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, title: String, subtitle: String? = null, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        ListItem(
+            leadingContent = { Icon(icon, null, tint = Brand) },
+            headlineContent = { Text(title) },
+            supportingContent = subtitle?.let { { Text(it) } },
+            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+        )
+    }
+}
+
+@Composable
+fun MoreScreen(nav: Nav, cloud: Cloud) {
+    RefreshList(cloud) {
+        item("docs") { MenuRow(Icons.Default.Description, "Docs") { nav.push(Dest.Docs) } }
+        item("chat") { MenuRow(Icons.AutoMirrored.Filled.Chat, "Chat") { nav.push(Dest.Chat) } }
+        item("settings") { MenuRow(Icons.Default.Settings, "Settings", cloud.session?.email) { nav.push(Dest.Settings) } }
+    }
+}
+
+@Composable
+fun SettingsScreen(cloud: Cloud) {
+    var confirmOut by remember { mutableStateOf(false) }
+    val s = cloud.session
+    RefreshList(cloud) {
+        header("Account")
+        item("acct") {
+            Card(Modifier.fillMaxWidth()) {
+                ListItem(
+                    leadingContent = { Avatar(s?.name?.ifEmpty { s.email } ?: "", cloud.team.firstOrNull { it.id == cloud.me }?.color, 40) },
+                    headlineContent = { Text(s?.name?.ifEmpty { null } ?: "—", fontWeight = FontWeight.SemiBold) },
+                    supportingContent = { Text(s?.email ?: "") },
+                )
+            }
+        }
+        item("fp") {
+            Text("Key fingerprint: ${s?.publicKey?.let(E2E::fingerprint) ?: "—"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        header("Workspace")
+        item("ws") {
+            Card(Modifier.fillMaxWidth()) {
+                ListItem(
+                    leadingContent = { Icon(Icons.Default.Business, null, tint = Brand) },
+                    headlineContent = { Text(cloud.workspaceName.ifEmpty { "Workspace" }) },
+                    supportingContent = { Text("Your role: ${cloud.role} · ${cloud.team.size} members") },
+                    trailingContent = { TextButton({ cloud.closeWorkspace() }) { Text("Switch") } },
+                )
+            }
+        }
+        item("sync") {
+            val st = when (val x = cloud.status) {
+                is SyncStatus.Synced -> "Synced " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(x.at))
+                is SyncStatus.Error -> x.message
+                SyncStatus.Syncing -> "Syncing…"
+                SyncStatus.Off -> "Not syncing"
+            }
+            Text(st, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        header("Team")
+        cloud.team.forEach { m ->
+            item(key = "m-" + m.id) {
+                ListItem(
+                    leadingContent = { Avatar(m.name, m.color) },
+                    headlineContent = { Text(m.name) },
+                    supportingContent = { Text("${m.email} · ${m.role}") },
+                )
+            }
+        }
+        item("out") {
+            TextButton({ confirmOut = true }) { Icon(Icons.AutoMirrored.Filled.Logout, null, tint = MaterialTheme.colorScheme.error); Text(" Sign out", color = MaterialTheme.colorScheme.error) }
+        }
+        item("ver") { Text("MK Prod for Android ${com.mkoussa.mkprod.BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    if (confirmOut) Confirm("Sign out?", "The offline copy of your workspaces is removed from this device.", "Sign out", { confirmOut = false }) { cloud.signOut() }
+}
