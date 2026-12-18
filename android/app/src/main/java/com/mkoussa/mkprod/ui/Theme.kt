@@ -25,10 +25,13 @@ val BrandPink = Color(0xFFD6409F)
 private val Light = lightColorScheme(
     primary = Brand, onPrimary = Color.White, primaryContainer = Color(0xFFE6E1FF), onPrimaryContainer = Color(0xFF22175E),
     secondary = BrandPink, background = Color(0xFFF4F5FA), surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFECEDF5),
+    // Cards and filled fields are translucent "glass" over the aurora background.
+    surfaceContainerHighest = Color.White.copy(alpha = 0.70f), surfaceContainerLow = Color.White.copy(alpha = 0.60f),
 )
 private val Dark = darkColorScheme(
     primary = Color(0xFFA99BFF), onPrimary = Color(0xFF22175E), primaryContainer = Color(0xFF3B2F8F), onPrimaryContainer = Color(0xFFE6E1FF),
     secondary = Color(0xFFFF8AC8), background = Color(0xFF14151B), surface = Color(0xFF1B1C24), surfaceVariant = Color(0xFF262833),
+    surfaceContainerHighest = Color(0xFF262833).copy(alpha = 0.66f), surfaceContainerLow = Color(0xFF1E1F2A).copy(alpha = 0.60f),
 )
 
 @Composable
