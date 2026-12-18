@@ -73,7 +73,8 @@ enum Platform {
         #else
         let a = UIAlertController(title: title, message: message, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        a.addAction(UIAlertAction(title: ok, style: .destructive) { _ in then() })
+        // Run after the alert has gone, so `then` can present another alert (e.g. ask for a password).
+        a.addAction(UIAlertAction(title: ok, style: .destructive) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: then) })
         present(a)
         #endif
     }

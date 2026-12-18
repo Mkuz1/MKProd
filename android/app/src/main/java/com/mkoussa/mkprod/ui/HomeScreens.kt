@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.mkoussa.mkprod.crypto.E2E
 import com.mkoussa.mkprod.data.Cloud
 import com.mkoussa.mkprod.data.SyncStatus
@@ -139,6 +140,7 @@ fun MoreScreen(nav: Nav, cloud: Cloud) {
 @Composable
 fun SettingsScreen(cloud: Cloud) {
     var confirmOut by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     val s = cloud.session
     RefreshList(cloud) {
         header("Account")
@@ -187,7 +189,49 @@ fun SettingsScreen(cloud: Cloud) {
         item("out") {
             TextButton({ confirmOut = true }) { Icon(Icons.AutoMirrored.Filled.Logout, null, tint = MaterialTheme.colorScheme.error); Text(" Sign out", color = MaterialTheme.colorScheme.error) }
         }
+        item("del") {
+            TextButton({ deleting = true }) { Text("Delete my account…", color = MaterialTheme.colorScheme.error) }
+        }
         item("ver") { Text("MK Prod for Android ${com.mkoussa.mkprod.BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
+    if (deleting) DeleteAccountDialog(cloud) { deleting = false }
     if (confirmOut) Confirm("Sign out?", "The offline copy of your workspaces is removed from this device.", "Sign out", { confirmOut = false }) { cloud.signOut() }
+}
+
+/** Account deletion, as on the website: a warning, then the password, then the server deletes the account. */
+@Composable
+private fun DeleteAccountDialog(cloud: Cloud, onDismiss: () -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Delete your account?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Your profile, keys and sessions are removed permanently. Workspaces where you are the only member are deleted too. If you own a workspace with other members, transfer ownership or delete it first. This cannot be undone.")
+                androidx.compose.material3.OutlinedTextField(
+                    password, { password = it }, label = { Text("Password") }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.Button(
+                {
+                    busy = true; error = null
+                    scope.launch {
+                        try { cloud.deleteAccount(password); onDismiss() } catch (e: Exception) { error = e.message ?: "Could not delete the account." }
+                        busy = false
+                    }
+                },
+                enabled = password.isNotEmpty() && !busy,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) { Text("Delete account") }
+        },
+        dismissButton = { TextButton({ onDismiss() }, enabled = !busy) { Text("Cancel") } },
+    )
 }

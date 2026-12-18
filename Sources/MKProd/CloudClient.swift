@@ -195,6 +195,15 @@ final class CloudClient {
         return code
     }
 
+    /// Deletes the account on the server (password re-checked there via the auth key). Workspaces where
+    /// this person is the only member are deleted too; owning a workspace with others is refused (409).
+    func deleteAccount(password: String) async throws {
+        guard let s = session else { throw CloudError(message: "Not signed in.") }
+        let pk = E2E.passwordKeys(email: s.email, password: password)
+        _ = try await call("DELETE", "/api/me", ["authKey": pk.authKey])
+        clearSession()
+    }
+
     func signOut() {
         if session != nil { Task { _ = try? await call("POST", "/api/auth/logout", [:]) ; self.clearSession() } } else { clearSession() }
     }

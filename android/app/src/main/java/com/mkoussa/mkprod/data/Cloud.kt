@@ -233,6 +233,15 @@ class Cloud(private val vault: SecureStore, userAgent: String) {
         applyWorkspaceList(me)
     }
 
+    /** Deletes the account on the server (password re-checked there). Workspaces where this person is the only
+     *  member go too; owning a workspace with other members is refused (409, message shown as is). */
+    suspend fun deleteAccount(password: String) {
+        val s = session ?: throw IllegalStateException("Not signed in.")
+        val pk = withContext(Dispatchers.Default) { E2E.passwordKeys(s.email, password) }
+        api.call("DELETE", "/api/me", JSONObject().put("authKey", pk.authKey))
+        clearSession()
+    }
+
     fun signOut() {
         scope.launch {
             try { api.call("POST", "/api/auth/logout", JSONObject()) } catch (_: Exception) {}
