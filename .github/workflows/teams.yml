@@ -35,6 +35,7 @@ jobs:
         with:
           name: teams-app
           path: teams/${{ steps.build.outputs.zip }}
+          retention-days: 3
       - name: Publish release (main only, once per version)
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:

@@ -53,3 +53,4 @@ jobs:
         with:
           name: windows-build
           path: desktop/dist/*.exe
+          retention-days: 3

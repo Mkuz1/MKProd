@@ -97,3 +97,4 @@ jobs:
         with:
           name: mac-build
           path: dist/*.dmg
+          retention-days: 3
