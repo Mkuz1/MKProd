@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Liquid Glass design system. On macOS 26 the real glass material is used (translucent,
+/// MK Glass design system. On macOS 26 the real glass material is used (translucent,
 /// refracting what's behind it, with specular edges); earlier systems get a frosted material
 /// that reads the same way. Standard controls, toolbars, sidebars and inspectors pick up
-/// Liquid Glass automatically from the macOS 26 SDK; these helpers cover our own surfaces.
+/// the system glass automatically from the macOS 26 SDK; these helpers cover our own surfaces.
 enum MKGlass {
     static let cardRadius: CGFloat = 14
 }
@@ -16,7 +16,7 @@ struct MKCard: ViewModifier {
 
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
-        // Built with the macOS 26 SDK: real Liquid Glass when running on macOS 26.
+        // Built with the macOS 26 SDK: the real system glass when running on macOS 26.
         if #available(macOS 26.0, iOS 26.0, *) {
             content.glassEffect(glass, in: .rect(cornerRadius: radius))
         } else {
@@ -48,7 +48,7 @@ struct MKCard: ViewModifier {
 }
 
 extension View {
-    /// Liquid Glass card surface (see `MKCard`).
+    /// MK Glass card surface (see `MKCard`).
     func mkCard(radius: CGFloat = MKGlass.cardRadius, tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(MKCard(radius: radius, tint: tint, interactive: interactive))
     }
