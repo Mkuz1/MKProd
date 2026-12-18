@@ -8,7 +8,6 @@ import UIKit
 
 /// The few things that differ between the Mac app and the iPhone/iPad app: clipboard, opening
 /// links and files, file pickers, alerts. Everything else in MK Prod is the same SwiftUI code.
-@MainActor
 enum Platform {
     #if os(macOS)
     static let isMac = true
@@ -196,7 +195,7 @@ enum Platform {
     #endif
 
     /// The notification posted when the app comes back to the front.
-    nonisolated static var didBecomeActive: Notification.Name {
+    static var didBecomeActive: Notification.Name {
         #if os(macOS)
         NSApplication.didBecomeActiveNotification
         #else
