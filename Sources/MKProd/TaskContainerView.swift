@@ -187,7 +187,6 @@ struct TaskContainerView: View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     private var breadcrumb: some View {
         if Platform.isPhone {
             ScrollView(.horizontal, showsIndicators: false) { breadcrumbRow }
