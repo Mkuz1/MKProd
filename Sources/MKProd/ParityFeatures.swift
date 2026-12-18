@@ -1,6 +1,10 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
+#if os(macOS)
 import Carbon
+#endif
 import Charts
 
 // MARK: - Trash & archive
@@ -69,7 +73,7 @@ struct SprintBar: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(done) / \(total) points").font(.headline)
-                ProgressView(value: Double(done), total: Double(max(total, 1))).frame(width: 160)
+                ProgressView(value: Double(done), total: Double(max(total, 1))).mkWidth(160)
             }
             burndown(tasks: tasks, total: total, start: start, end: end)
                 .frame(width: 260, height: 70)
@@ -132,7 +136,7 @@ struct CompleteSprintSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 420)
+        .mkWidth(420)
     }
 }
 
@@ -165,7 +169,7 @@ struct SprintSettingsSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 360)
+        .mkWidth(360)
         .onAppear {
             if let l = store.list(listId), let s = l.sprintStart, let e = l.sprintEnd { start = s; end = e }
         }
@@ -227,6 +231,7 @@ struct BulkActionBar: View {
 
 // MARK: - Global quick add (⌃⌥Space) and menu bar
 
+#if os(macOS)
 enum GlobalHotKey {
     static var action: (() -> Void)?
     private static var ref: EventHotKeyRef?
@@ -266,6 +271,8 @@ final class QuickAddPanel {
     }
 }
 
+#endif
+
 struct QuickAddView: View {
     let close: () -> Void
     @Environment(Store.self) private var store
@@ -290,7 +297,7 @@ struct QuickAddView: View {
                         Text("\(store.space(l.spaceId)?.name ?? "") › \(l.name)").tag(Optional(l.id))
                     }
                 }
-                .labelsHidden().frame(width: 240)
+                .labelsHidden().mkWidth(240)
                 DatePopoverButton(date: due) { due = $0 }
                 Toggle("Assign to me", isOn: $assignToMe).toggleStyle(.checkbox)
                 Spacer()
@@ -315,6 +322,7 @@ struct QuickAddView: View {
     }
 }
 
+#if os(macOS)
 struct MenuBarContent: View {
     @Environment(Store.self) private var store
 
@@ -366,9 +374,10 @@ struct MenuBarContent: View {
             }
         }
         .padding(14)
-        .frame(width: 320)
+        .mkWidth(320)
     }
 }
+#endif
 
 // MARK: - CSV task import
 

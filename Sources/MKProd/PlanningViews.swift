@@ -21,7 +21,7 @@ struct CalendarView: View {
                     .font(.title3.bold())
                 Spacer()
                 Picker("", selection: $weekMode) { Text("Month").tag(false); Text("Week").tag(true) }
-                    .pickerStyle(.segmented).frame(width: 160)
+                    .pickerStyle(.segmented).mkWidth(160)
                 let unscheduled = tasks.filter { $0.dueDate == nil }.count
                 if unscheduled > 0 { Text("\(unscheduled) unscheduled").foregroundStyle(.secondary).font(.caption) }
             }
@@ -173,7 +173,7 @@ struct GanttView: View {
                 }
                 Spacer()
                 Image(systemName: "minus.magnifyingglass")
-                Slider(value: $dayWidth, in: 14...70).frame(width: 140)
+                Slider(value: $dayWidth, in: 14...70).mkWidth(140)
                 Image(systemName: "plus.magnifyingglass")
             }
             .padding(10)
@@ -403,18 +403,18 @@ struct TaskTableView: View {
 
     private func row(_ t: TaskItem) -> some View {
         HStack(spacing: 8) {
-            Text(t.title).lineLimit(1).frame(width: 260, alignment: .leading)
+            Text(t.title).lineLimit(1).mkWidth(260, alignment: .leading)
                 .contentShape(Rectangle()).onTapGesture { store.openTaskId = t.id }
-            StatusMenu(task: t).frame(width: 110, alignment: .leading)
+            StatusMenu(task: t).mkWidth(110, alignment: .leading)
             AssigneeMenu(task: t).frame(width: 90, alignment: .leading)
             PriorityMenu(task: t, showLabel: true).frame(width: 80, alignment: .leading)
             DatePopoverButton(date: t.startDate) { d in store.updateTask(t.id) { $0.startDate = d } }.frame(width: 80, alignment: .leading)
             DatePopoverButton(date: t.dueDate, overdue: store.isOverdue(t)) { d in store.updateTask(t.id) { $0.dueDate = d } }.frame(width: 80, alignment: .leading)
             Text(t.estimateMinutes.map { TimeInterval($0 * 60).hoursMinutes } ?? "—").frame(width: 70, alignment: .leading)
             Text(store.tracked(t.id) > 0 ? store.tracked(t.id).hoursMinutes : "—").frame(width: 70, alignment: .leading)
-            HStack(spacing: 3) { ForEach(t.tags.prefix(3), id: \.self) { TagChip(tag: $0) } }.frame(width: 140, alignment: .leading)
+            HStack(spacing: 3) { ForEach(t.tags.prefix(3), id: \.self) { TagChip(tag: $0) } }.mkWidth(140, alignment: .leading)
             ForEach(fields) { f in
-                CustomFieldEditor(taskId: t.id, field: f, compact: true).frame(width: 130, alignment: .leading)
+                CustomFieldEditor(taskId: t.id, field: f, compact: true).mkWidth(130, alignment: .leading)
             }
         }
         .font(.callout)
@@ -449,7 +449,7 @@ struct WorkloadView: View {
             ScrollView([.horizontal, .vertical]) {
                 Grid(alignment: .leading, horizontalSpacing: 2, verticalSpacing: 2) {
                     GridRow {
-                        Text("Member").font(.caption.bold()).frame(width: 160, alignment: .leading)
+                        Text("Member").font(.caption.bold()).mkWidth(160, alignment: .leading)
                         ForEach(days, id: \.self) { d in
                             VStack {
                                 Text(d.formatted(.dateTime.weekday(.abbreviated))).font(.caption2)
@@ -460,7 +460,7 @@ struct WorkloadView: View {
                     }
                     ForEach(store.data.members) { m in
                         GridRow {
-                            HStack { AvatarView(member: m); Text(m.name).lineLimit(1) }.frame(width: 160, alignment: .leading)
+                            HStack { AvatarView(member: m); Text(m.name).lineLimit(1) }.mkWidth(160, alignment: .leading)
                             ForEach(days, id: \.self) { d in cell(member: m, day: d) }
                         }
                     }

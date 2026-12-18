@@ -1,6 +1,9 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 
+#if os(macOS)
 /// Keeps the Mac app current, like the "Update now" bar on the website, Windows and Android:
 /// the server's `/version.json` says which version is live; once the matching Mac release exists
 /// on GitHub, the sidebar offers **Update now**. Installing downloads the release zip, swaps the
@@ -147,3 +150,9 @@ struct UpdateButton: View {
         }
     }
 }
+#else
+/// iPhone and iPad update through the App Store.
+struct UpdateButton: View {
+    var body: some View { EmptyView() }
+}
+#endif

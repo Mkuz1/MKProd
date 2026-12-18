@@ -5,7 +5,7 @@ name: MKProd
 options:
   bundleIdPrefix: com.mkoussa
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -17,7 +17,10 @@ targets:
   MKProd:
     type: application
     platform: iOS
+    # The same native SwiftUI code as the Mac app (Sources/MKProd); Mac-only parts sit behind
+    # `#if os(macOS)` and Platform.swift supplies the iPhone/iPad equivalents.
     sources:
+      - path: ../Sources/MKProd
       - path: MKProd
     scheme: {}
     settings:
@@ -31,6 +34,7 @@ targets:
         ENABLE_PREVIEWS: NO
         # Mac App Store: the same app runs on the Mac through Mac Catalyst, under the same bundle id
         # (one App Store record for iPhone, iPad and Mac). The Mac copy must be sandboxed.
+        # (The direct-download Mac app is the AppKit build from Package.swift.)
         SUPPORTS_MACCATALYST: YES
         DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": MKProd/MKProd-Mac.entitlements
@@ -60,8 +64,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.mkoussa.mkprod
             CFBundleURLSchemes: [mkprod]
-        # The page's "attach file" button offers the camera; iOS requires a reason.
-        NSCameraUsageDescription: Take a photo to attach to a task or an order.
         NSPhotoLibraryAddUsageDescription: Save exported files and attachments to Photos.
-        # Encryption: only the standard, OS-provided WebCrypto and HTTPS (exempt from export filings).
+        # Exported files land in the app's folder in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        # Encryption: Apple's CryptoKit and HTTPS only (exempt from export filings).
         ITSAppUsesNonExemptEncryption: false

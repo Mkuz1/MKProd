@@ -17,7 +17,7 @@ struct MKCard: ViewModifier {
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         // Built with the macOS 26 SDK: the real system glass when running on macOS 26.
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, iOS 26.0, *) {
             content.glassEffect(glass, in: .rect(cornerRadius: radius))
         } else {
             frosted(content)
@@ -37,7 +37,7 @@ struct MKCard: ViewModifier {
     }
 
     #if compiler(>=6.2)
-    @available(macOS 26.0, *)
+    @available(macOS 26.0, iOS 26.0, *)
     private var glass: Glass {
         var g: Glass = .regular
         if let tint { g = g.tint(tint) }
@@ -65,14 +65,17 @@ struct MKBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
+        // The circles sit in an overlay so their fixed sizes never widen the page (iPhone).
+        Color(nsColor: .windowBackgroundColor).overlay {
+            ZStack {
             LinearGradient(colors: [Color.accentColor.opacity(scheme == .dark ? 0.14 : 0.10), .clear, Color(hex: "#12B5CB").opacity(scheme == .dark ? 0.10 : 0.07)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             Circle().fill(Color.accentColor.opacity(scheme == .dark ? 0.20 : 0.16)).frame(width: 460, height: 460).blur(radius: 110).offset(x: -220, y: -240)
             Circle().fill(Color(hex: "#D6409F").opacity(scheme == .dark ? 0.12 : 0.09)).frame(width: 420, height: 420).blur(radius: 120).offset(x: 320, y: -160)
             Circle().fill(Color(hex: "#12B5CB").opacity(scheme == .dark ? 0.12 : 0.09)).frame(width: 520, height: 520).blur(radius: 130).offset(x: 180, y: 320)
+            }
         }
+        .clipped()
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }

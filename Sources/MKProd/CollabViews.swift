@@ -1,5 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
+#if canImport(AppKit)
 import AppKit
+#endif
 
 // MARK: - Docs
 
@@ -12,7 +15,7 @@ struct DocsHomeView: View {
             .sorted { $0.updated > $1.updated }
         VStack(spacing: 0) {
             HStack {
-                TextField("Search docs", text: $query).textFieldStyle(.roundedBorder).frame(width: 260)
+                TextField("Search docs", text: $query).textFieldStyle(.roundedBorder).mkWidth(260)
                 Spacer()
                 Menu("New Doc") {
                     Button("Blank doc") { create(title: "Untitled", body: "") }
@@ -27,6 +30,17 @@ struct DocsHomeView: View {
             Divider()
             if docs.isEmpty {
                 EmptyState(icon: "doc.text", title: "No docs", subtitle: "Create a doc for specs, wikis and notes.")
+            } else if Platform.isPhone {
+                List(docs) { d in
+                    Button { store.selection = .doc(d.id) } label: {
+                        HStack {
+                            Label(d.title, systemImage: d.icon)
+                            Spacer()
+                            Text(d.updated.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .listStyle(.plain)
             } else {
                 Table(docs) {
                     TableColumn("Title") { d in
@@ -71,7 +85,7 @@ struct DocEditorView: View {
             let doc = store.data.docs[i]
             HStack(spacing: 0) {
                 pageTree(current: doc)
-                    .frame(width: 210)
+                    .mkWidth(210)
                 Divider()
                 VStack(spacing: 0) {
                     HStack {
@@ -83,7 +97,7 @@ struct DocEditorView: View {
                             Image(systemName: "eye").tag(1)
                             Image(systemName: "rectangle.split.2x1").tag(2)
                         }
-                        .pickerStyle(.segmented).frame(width: 130)
+                        .pickerStyle(.segmented).mkWidth(130)
                         Menu {
                             Picker("Location", selection: $store.data.docs[i].spaceId) {
                                 Text("Workspace").tag(UUID?.none)
@@ -92,8 +106,7 @@ struct DocEditorView: View {
                             Button(doc.favorite ? "Unfavorite" : "Favorite") { store.data.docs[i].favorite.toggle() }
                             Button("Pin to sidebar") { store.toggleFavorite(docId) }
                             Button("Copy as Markdown") {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(doc.body, forType: .string)
+                                                                Platform.copy(doc.body)
                             }
                             Button("Export Markdown…") { export(doc) }
                             Button("Convert checkboxes to tasks") { convertToTasks(doc) }
@@ -191,9 +204,8 @@ struct DocEditorView: View {
     }
 
     private func export(_ doc: Doc) {
-        let p = NSSavePanel()
-        p.nameFieldStringValue = doc.title + ".md"
-        if p.runModal() == .OK, let url = p.url { try? doc.body.write(to: url, atomically: true, encoding: .utf8) }
+        let body = doc.body
+        Platform.save(name: doc.title + ".md", types: [.plainText]) { url in try body.write(to: url, atomically: true, encoding: .utf8) }
     }
 
     private func convertToTasks(_ doc: Doc) {
@@ -313,7 +325,7 @@ struct WhiteboardView: View {
     private func toolbar(_ i: Int, _ board: Whiteboard) -> some View {
         @Bindable var store = store
         return HStack(spacing: 10) {
-            TextField("Name", text: $store.data.whiteboards[i].name).textFieldStyle(.plain).font(.headline).frame(width: 200)
+            TextField("Name", text: $store.data.whiteboards[i].name).textFieldStyle(.plain).font(.headline).mkWidth(200)
             Divider().frame(height: 18)
             Button { add(i, .sticky) } label: { Label("Sticky", systemImage: "note") }
             Button { add(i, .text) } label: { Label("Text", systemImage: "textformat") }

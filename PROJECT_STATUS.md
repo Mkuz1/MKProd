@@ -9,7 +9,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | | |
 |---|---|
 | Version | **1.5.0** on every platform (single `VERSION` file; `scripts/release.sh` bumps it) |
-| Platforms | Mac (SwiftUI, universal), Windows (.exe, per user), Android (.apk, foldables), iPhone/iPad, Web |
+| Platforms | Mac (SwiftUI, universal), iPhone/iPad (the same SwiftUI code, iOS 17+; Mac App Store via Catalyst), Android (native Kotlin + Compose, Android 8+), Windows (.exe, per user), Web |
 | Downloads | GitHub releases in this repo, one tag per platform (`mac-v1.5.0`, `windows-v1.5.0`, `ios-v1.5.0`, …) |
 | Web app + sync server | Cloudflare Worker + D1 at **https://mkprod.mk-uz02.workers.dev** (`web/`, deploys via `deploy.yml`) |
 | Landing page | **https://mkprod.pages.dev** (`landing/`, deploys via `pages.yml` to Pages project `mkprod`) |
@@ -19,6 +19,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-18: **iPhone/iPad and Android are now native apps, not web shells** (branch `claude/kind-darwin-00yzm8`, not merged). iOS: `ios/project.yml` builds `Sources/MKProd` (the Mac app's SwiftUI code) for iOS 17+, Mac-only parts behind `#if os(macOS)`, `Platform.swift` for alerts, share-sheet export and Files import; WebModel removed; Catalyst kept for the App Store Mac listing. Android: Kotlin + Jetpack Compose app in `android/` with byte-compatible E2E crypto, Keystore vault and the Mac app's sync; screens for home, tasks, inbox, approvals, orders, budgets, contracts, docs, chat, settings; minSdk 26. New `native-check.yml` compiles iOS, Catalyst and Mac on `claude/**` pushes and posts simulator screenshots as check runs. iPhone layouts adapted (shrinkable widths `mkWidth`/`mkSheet`, phone lists instead of tables for orders/contracts/docs, reflowing list header, 2x2 home stats); checked on iPhone and iPad simulator screenshots. Android has opt-in JVM screenshot tests (Roborazzi, `-Pscreenshots`). Store builds in review (1.5.0 build 301, Play 201) are still the web shells; new builds need a version bump and resubmission.
 - 2026-12-18: The design is now called **MK Glass** (its old name was another company's design term) in all text, site, store copy and comments (Mohamad's choice). Code identifiers unchanged; no change to how the app looks or works.
 - 2026-12-18: Removed the old `replica/` research notes about another work-management product from the repo. MK Prod's features (done and planned) now live in `docs/FEATURES.md`, in our own words.
 - 2026-12-18: **Website SEO** (mkprod.pages.dev): title 54 chars, description 156, sitemap lastmod dates.
@@ -56,6 +57,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 - 2026-11-09: Release 1.5.0 (saved views, task types and IDs, close warnings, rescheduling, threads and reactions, Team and Activity views).
 
 ## Open items
+- Native iOS/Android (2026-12-18): merge the branch, run on real devices, then ship as a new version to TestFlight/App Store and Play. Android lacks whiteboards, goals, dashboards, time tracking, creating orders/budgets, attachments, member management and key rotation. The App Store reviewer account (`mkoussa1989+review@…`) shows no workspace on mk-uz02 per the Android live test; check before review.
 - Store launch (2026-12-16): finish Play App content + testers and send the closed test; App Privacy in App Store Connect; submit iOS + Mac for review (needs the reviewer sign-in Mohamad enters); add store badges once live.
 
 - Merge the Microsoft Store link PRs (MKProd, MK-APPS), then check mkprod.pages.dev and koussa.net.

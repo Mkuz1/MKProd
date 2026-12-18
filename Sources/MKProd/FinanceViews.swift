@@ -1,5 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
+#if canImport(AppKit)
 import AppKit
+#endif
 
 // MARK: - Shared bits
 
@@ -18,12 +21,12 @@ struct FinanceFilterBar: View {
                 Text("All years").tag(Int?.none)
                 ForEach(store.data.finance.years.sorted(by: >), id: \.self) { Text(String($0)).tag(Optional($0)) }
             }
-            .frame(width: 150)
+            .mkWidth(150)
             Picker("Entity", selection: $filter.entityId) {
                 Text("All entities").tag(UUID?.none)
                 ForEach(store.data.entities) { Text($0.name).tag(Optional($0.id)) }
             }
-            .frame(width: 240)
+            .mkWidth(240)
         }
     }
 }
@@ -159,10 +162,13 @@ struct DataMenu: View {
     }
 
     private func pick() {
-        let p = NSOpenPanel()
-        p.allowedContentTypes = [.commaSeparatedText, .plainText]
-        p.message = "Columns: \(columns)"
-        guard p.runModal() == .OK, let url = p.url else { return }
+        Platform.pick(types: [.commaSeparatedText, .plainText], message: "Columns: \(columns)") { urls in
+            guard let url = urls.first else { return }
+            load(url)
+        }
+    }
+
+    private func load(_ url: URL) {
         if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 10 * 1024 * 1024 { return }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
         importText(text)
@@ -170,9 +176,7 @@ struct DataMenu: View {
 }
 
 func saveText(_ text: String, name: String) {
-    let p = NSSavePanel()
-    p.nameFieldStringValue = name
-    if p.runModal() == .OK, let url = p.url { try? text.write(to: url, atomically: true, encoding: .utf8) }
+    Platform.save(name: name, types: [.plainText]) { url in try text.write(to: url, atomically: true, encoding: .utf8) }
 }
 
 // MARK: - Budgets
@@ -349,7 +353,7 @@ struct BudgetEditor: View {
                     ForEach($budget.lineItems) { $l in
                         HStack {
                             TextField("Name", text: $l.name)
-                            TextField("Allocated", value: $l.allocated, format: .number).frame(width: 120).multilineTextAlignment(.trailing)
+                            TextField("Allocated", value: $l.allocated, format: .number).mkWidth(120).multilineTextAlignment(.trailing)
                             Button { let id = l.id; DispatchQueue.main.async { budget.lineItems.removeAll { $0.id == id } } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless)
                         }
                     }
@@ -371,7 +375,7 @@ struct BudgetEditor: View {
             }
             .padding()
         }
-        .frame(width: 560, height: 560)
+        .mkSheet(560, 560)
     }
 
     private func save() {
@@ -420,11 +424,11 @@ struct OrdersView: View {
             }
         }.sorted { $0.requestedDate > $1.requestedDate }
         VStack(spacing: 0) {
-            HStack {
+            PhoneHScroll {
                 if !approvalsOnly {
                     FinanceFilterBar(filter: $filter)
-                    Picker("", selection: $scope) { ForEach(OrderScope.allCases) { Text($0.rawValue).tag($0) } }.frame(width: 170)
-                    TextField("Search title, supplier, PO…", text: $search).textFieldStyle(.roundedBorder).frame(width: 200)
+                    Picker("", selection: $scope) { ForEach(OrderScope.allCases) { Text($0.rawValue).tag($0) } }.mkWidth(170)
+                    TextField("Search title, supplier, PO…", text: $search).textFieldStyle(.roundedBorder).mkWidth(200)
                 } else {
                     Text("Orders waiting for your decision").font(.headline)
                 }
@@ -442,6 +446,27 @@ struct OrdersView: View {
             Divider()
             if orders.isEmpty {
                 EmptyState(icon: approvalsOnly ? "checkmark.seal" : "shippingbox", title: approvalsOnly ? "Nothing to approve" : "No orders", subtitle: approvalsOnly ? "You're all caught up." : "Raise a purchase order or record an expense.")
+            } else if Platform.isPhone {
+                List(orders) { o in
+                    Button { openOrder = o } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("#\(o.number)").monospacedDigit().foregroundStyle(.secondary)
+                                Text(o.title).bold().lineLimit(1)
+                                Spacer()
+                                Text(store.money(o.amount)).monospacedDigit()
+                            }
+                            HStack {
+                                Text([store.entity(o.entityId)?.name, o.supplier].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer()
+                                OrderStatusPill(status: o.status)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                .listStyle(.plain)
             } else {
                 Table(orders) {
                     TableColumn("#") { o in Text("\(o.number)").monospacedDigit().foregroundStyle(.secondary) }.width(50)
@@ -529,8 +554,8 @@ struct OrderEditor: View {
                         HStack {
                             TextField("Item", text: $it.name)
                             TextField("Qty", value: $it.qty, format: .number).frame(width: 60).multilineTextAlignment(.trailing)
-                            TextField("Unit price", value: $it.unitPrice, format: .number).frame(width: 100).multilineTextAlignment(.trailing)
-                            Text(store.money(it.total)).frame(width: 110, alignment: .trailing).monospacedDigit()
+                            TextField("Unit price", value: $it.unitPrice, format: .number).mkWidth(100).multilineTextAlignment(.trailing)
+                            Text(store.money(it.total)).mkWidth(110, alignment: .trailing).monospacedDigit()
                             Button { let id = it.id; DispatchQueue.main.async { draft.items.removeAll { $0.id == id } } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless)
                         }
                     }
@@ -566,7 +591,7 @@ struct OrderEditor: View {
             }
             .padding()
         }
-        .frame(width: 640, height: 680)
+        .mkSheet(640, 680)
     }
 }
 
@@ -613,7 +638,7 @@ struct OrderDetail: View {
                                     Text("Unassigned").tag(UUID?.none)
                                     ForEach(store.data.members) { Text($0.name).tag(Optional($0.id)) }
                                 }
-                                .labelsHidden().frame(width: 200)
+                                .labelsHidden().mkWidth(200)
                             }
                         }
                         .font(.callout)
@@ -625,7 +650,7 @@ struct OrderDetail: View {
                                     Text(it.name)
                                     Spacer()
                                     Text("\(it.qty.formatted()) × \(store.money(it.unitPrice))").foregroundStyle(.secondary)
-                                    Text(store.money(it.total)).monospacedDigit().frame(width: 120, alignment: .trailing)
+                                    Text(store.money(it.total)).monospacedDigit().mkWidth(120, alignment: .trailing)
                                 }
                                 .font(.callout)
                             }
@@ -664,7 +689,7 @@ struct OrderDetail: View {
                 }
                 .padding()
             }
-            .frame(width: 640, height: 720)
+            .mkSheet(640, 720)
         }
     }
 
@@ -682,15 +707,15 @@ struct OrderDetail: View {
                 TextField("Note (optional)", text: $note)
                 if canApprove {
                     HStack {
-                        if store.nextStatus(after: o.status, order: o) == nil && o.type == .order { TextField("PO number", text: $poNumber).frame(width: 160) }
+                        if store.nextStatus(after: o.status, order: o) == nil && o.type == .order { TextField("PO number", text: $poNumber).mkWidth(160) }
                         Spacer()
                         Button("Reject", role: .destructive) { store.reject(o.id, reason: note.isEmpty ? "No reason given" : note); note = "" }
                         Button("Approve") { store.approve(o.id, note: note, poNumber: poNumber); note = "" }.buttonStyle(.borderedProminent)
                     }
                 } else {
                     HStack {
-                        if next.contains(OrderStatus.ordered) { TextField("PO number", text: $poNumber).frame(width: 140) }
-                        if next.contains(OrderStatus.shipped) { TextField("Tracking #", text: $tracking).frame(width: 140) }
+                        if next.contains(OrderStatus.ordered) { TextField("PO number", text: $poNumber).mkWidth(140) }
+                        if next.contains(OrderStatus.shipped) { TextField("Tracking #", text: $tracking).mkWidth(140) }
                         Spacer()
                         ForEach(next, id: \.self) { s in
                             Button("Mark \(s)") {
@@ -731,12 +756,12 @@ struct CatalogView: View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 HStack {
-                    TextField("Search catalog", text: $search).textFieldStyle(.roundedBorder).frame(width: 240)
+                    TextField("Search catalog", text: $search).textFieldStyle(.roundedBorder).mkWidth(240)
                     Picker("", selection: $category) {
                         Text("All categories").tag("")
                         ForEach(store.data.finance.itemCategories, id: \.self) { Text($0).tag($0) }
                     }
-                    .frame(width: 180)
+                    .mkWidth(180)
                     Spacer()
                     DataMenu(what: "catalog items", columns: "Name, Category, Unit price, Unit, Supplier", canImport: store.isFinanceAdmin || store.cloud.canWrite, templateName: "catalog-template.csv",
                              template: { catalogTemplate() }, importText: { importCatalog($0) }, export: { exportCatalog() })
@@ -792,7 +817,7 @@ struct CatalogView: View {
                 }
             }
             Divider()
-            cartPanel.frame(width: 300)
+            cartPanel.mkWidth(300)
         }
         .navigationTitle("Shopping Catalog")
         .sheet(item: $checkout) { o in OrderEditor(draft: o) }
@@ -915,7 +940,7 @@ struct CatalogItemEditor: View {
             }
             .padding()
         }
-        .frame(width: 420, height: 340)
+        .mkSheet(420, 340)
     }
 }
 
@@ -935,7 +960,7 @@ struct ContractsView: View {
                     Text("All").tag("")
                     ForEach(["Active", "Expiring", "Expired", "Renewing", "Upcoming", "Terminated"], id: \.self) { Text($0).tag($0) }
                 }
-                .frame(width: 200)
+                .mkWidth(200)
                 Spacer()
                 DataMenu(what: "contracts", columns: "Title, Supplier, Type, Entity, Value, Start, End, Auto renew, Contact, Email, Phone, Notes", canImport: store.isFinanceAdmin || store.cloud.canWrite,
                          templateName: "contracts-template.csv", template: { template() }, importText: { importContracts($0) }, export: { export() })
@@ -943,7 +968,7 @@ struct ContractsView: View {
                     .buttonStyle(.borderedProminent)
             }
             .padding(12)
-            HStack(spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: Platform.isPhone ? 2 : 4), spacing: 10) {
                 KPI(title: "Active contracts", value: "\(active.count)", color: .green, icon: "doc.plaintext")
                 KPI(title: "Active value", value: store.money(active.reduce(0) { $0 + $1.value }), color: .indigo, icon: "banknote")
                 KPI(title: "Expiring in 60 days", value: "\(store.data.contracts.filter { $0.status() == "Expiring" }.count)", color: .orange, icon: "clock.badge.exclamationmark")
@@ -951,6 +976,22 @@ struct ContractsView: View {
             }
             .padding(.horizontal, 12)
             Divider().padding(.top, 10)
+            if Platform.isPhone {
+                List(contracts) { c in
+                    Button { editing = c } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack { Text(c.title).bold().lineLimit(1); Spacer(); Text(store.money(c.value)).monospacedDigit() }
+                            HStack {
+                                Text("\(c.supplier) · ends \(c.endDate.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer()
+                                OrderStatusPill(status: c.status())
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                .listStyle(.plain)
+            } else {
             Table(contracts) {
                 TableColumn("Contract") { c in Text(c.title).bold() }
                 TableColumn("Supplier") { c in Text(c.supplier) }
@@ -960,6 +1001,7 @@ struct ContractsView: View {
                 TableColumn("Ends") { c in Text(c.endDate.formatted(date: .abbreviated, time: .omitted)) }.width(100)
                 TableColumn("Status") { c in OrderStatusPill(status: c.status()) }.width(90)
                 TableColumn("") { c in Button("Edit") { editing = c } }.width(50)
+            }
             }
         }
         .navigationTitle("Contracts")
@@ -1059,7 +1101,7 @@ struct ContractEditor: View {
             }
             .padding()
         }
-        .frame(width: 520, height: 620)
+        .mkSheet(520, 620)
     }
 }
 
@@ -1148,6 +1190,6 @@ struct SavingEditor: View {
             }
             .padding()
         }
-        .frame(width: 480, height: 520)
+        .mkSheet(480, 520)
     }
 }

@@ -1,7 +1,25 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 import UniformTypeIdentifiers
 
+#if os(iOS)
+@main
+struct MKProdMobileApp: App {
+    @State private var store = Store()
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environment(store)
+                .onAppear {
+                    if PreviewMode.on { PreviewMode.apply(store) } else { store.requestNotificationPermission() }
+                }
+        }
+    }
+}
+#else
 @main
 struct MKProdApp: App {
     @State private var store = Store()
@@ -56,7 +74,7 @@ struct MKProdApp: App {
         }
 
         Settings {
-            SettingsView().environment(store).frame(width: 720, height: 620)
+            SettingsView().environment(store).mkSheet(720, 620)
         }
 
         MenuBarExtra {
@@ -114,3 +132,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
+#endif

@@ -1,19 +1,19 @@
 # MK Prod for iPhone and iPad
 
-The same app as the website, Mac, Windows and Android: same account, same encrypted workspace,
-every feature, synced within seconds. Source in `ios/`, built by `.github/workflows/ios.yml`.
+A native SwiftUI app: the **same code as the Mac app** (`Sources/MKProd`), built for iPhone and
+iPad (iOS 17 or newer). Same account, same end-to-end encrypted workspace, synced within seconds.
+Project file in `ios/project.yml`, built by `.github/workflows/ios.yml`. The Mac App Store copy is
+the same build through Mac Catalyst.
 
 ## Three ways to get it on an iPhone
 
 Apple only lets an iPhone install apps that are signed by an Apple Developer account. That
 decides which route works for you.
 
-### 1. Today, no account: Add to Home Screen
+### 1. The website instead of the app
 
 On the iPhone or iPad, open **https://mkprod.mk-uz02.workers.dev** in **Safari** →
-**Share** → **Add to Home Screen**. It gets the MK Prod icon, opens full screen without browser
-bars, keeps you signed in, and updates itself ("Update now" bar). Everything works, including
-file attachments and Excel exports.
+**Share** → **Add to Home Screen**.
 
 ### 2. The native app for the whole team: TestFlight (recommended)
 
@@ -50,19 +50,21 @@ Each GitHub release has `MK-Prod-<version>-ios-unsigned.ipa`. Tools such as **Si
 Wi-Fi. Apple limits this to 3 apps per device and the signature expires after 7 days, after
 which the tool re-signs it. Fine for trying it out; use TestFlight for the team.
 
-## What the app adds around the website
+## How it is built
 
-- Home-screen icon, launch screen in light and dark, full screen edge to edge with the notch and
-  home indicator respected.
-- Native alerts and text prompts (create a space, name a whiteboard, confirmations).
-- Downloads: Excel exports, order records and decrypted attachments open the share sheet →
-  **Save to Files**, AirDrop, Mail, Teams.
-- Attach files from Files, Photos or the camera.
-- Links to other sites (GitHub, supplier portals, mailto:) open in Safari or the right app.
-- Swipe from the left edge to go back; offline screen with **Try again**.
-- `mkprod://approvals`, `mkprod://mine`, `mkprod://whiteboards`… open that page in the app
-  (useful in Shortcuts or a Home-screen shortcut).
-- iPad: every orientation, Split View and Slide Over; the layout adapts like on a foldable.
+- One SwiftUI code base for Mac, iPhone and iPad. The few Mac-only pieces (menu bar extra, global
+  quick-add hot key, the self-updater, the Settings window, File menu commands) sit behind
+  `#if os(macOS)`. `Sources/MKProd/Platform.swift` gives iPhone and iPad their own versions of
+  alerts, file export (share sheet → Save to Files, AirDrop, Mail, Teams), file import (Files
+  picker), clipboard and opening links.
+- Settings opens as a sheet from the sidebar. The sidebar is the first screen on iPhone; the task
+  panel opens as a sheet. iPad shows the sidebar, page and task panel side by side and supports
+  Split View and Slide Over.
+- Encryption uses Apple's CryptoKit; keys and the session are in the iOS Keychain.
+- `mkprod://…` links open a page in the app.
+- Debug builds accept `-MKPreview <screen>` (home, list, task, orders, budgets, settings…) to open
+  on sample data without signing in; the branch check (`native-check.yml`) uses it for
+  simulator screenshots.
 
 ## Building it yourself
 

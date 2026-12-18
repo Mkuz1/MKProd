@@ -1,5 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
+#if canImport(AppKit)
 import AppKit
+#endif
 
 struct TaskDetailView: View {
     let taskId: UUID
@@ -149,7 +152,7 @@ struct TaskDetailView: View {
                             }
                         }
                     }
-                    TextField("Add tag", text: $newTag).textFieldStyle(.roundedBorder).frame(width: 140)
+                    TextField("Add tag", text: $newTag).textFieldStyle(.roundedBorder).mkWidth(140)
                         .onSubmit {
                             let t = newTag.trimmingCharacters(in: .whitespaces).lowercased()
                             if !t.isEmpty && !task.tags.contains(t) { store.updateTask(taskId) { $0.tags.append(t) } }
@@ -175,7 +178,7 @@ struct TaskDetailView: View {
     }
 
     private func propLabel(_ t: String, _ icon: String) -> some View {
-        Label(t, systemImage: icon).foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
+        Label(t, systemImage: icon).foregroundStyle(.secondary).mkWidth(120, alignment: .leading)
     }
 
     @ViewBuilder
@@ -186,7 +189,7 @@ struct TaskDetailView: View {
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
                     ForEach(fields) { f in
                         GridRow {
-                            Text(f.name + ((f.required ?? false) ? " *" : "")).foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
+                            Text(f.name + ((f.required ?? false) ? " *" : "")).foregroundStyle(.secondary).mkWidth(120, alignment: .leading)
                                 .help((f.required ?? false) ? "Required before closing" : "")
                             CustomFieldEditor(taskId: taskId, field: f)
                         }
@@ -316,10 +319,8 @@ struct TaskDetailView: View {
 
     private var attachments: some View {
         section("Attachments", trailing: AnyView(Button {
-            let p = NSOpenPanel()
-            p.allowsMultipleSelection = true
-            if p.runModal() == .OK {
-                let added = p.urls.map { Attachment(name: $0.lastPathComponent, path: $0.path) }
+            Platform.pick(types: [.item], multiple: true) { urls in
+                let added = urls.map { Attachment(name: $0.lastPathComponent, path: $0.path) }
                 store.updateTask(taskId) { $0.attachments += added }
             }
         } label: { Image(systemName: "paperclip") }.buttonStyle(.plain))) {
@@ -328,10 +329,14 @@ struct TaskDetailView: View {
             }
             ForEach(task.attachments) { a in
                 HStack {
+                    #if os(macOS)
                     Image(nsImage: NSWorkspace.shared.icon(forFile: a.path)).resizable().frame(width: 20, height: 20)
-                    Button(a.name) { NSWorkspace.shared.open(URL(fileURLWithPath: a.path)) }.buttonStyle(.link)
+                    #else
+                    Image(systemName: "doc").frame(width: 20, height: 20)
+                    #endif
+                    Button(a.name) { Platform.open(URL(fileURLWithPath: a.path)) }.buttonStyle(.link)
                     Spacer()
-                    Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: a.path)]) } label: { Image(systemName: "folder") }.buttonStyle(.plain)
+                    Button { Platform.reveal(URL(fileURLWithPath: a.path)) } label: { Image(systemName: "folder") }.buttonStyle(.plain)
                     Button { store.updateTask(taskId) { $0.attachments.removeAll { $0.id == a.id } } } label: { Image(systemName: "trash") }.buttonStyle(.plain)
                 }
             }
@@ -549,7 +554,7 @@ struct CustomFieldEditor: View {
             HStack {
                 TextField("https://", text: text).textFieldStyle(.roundedBorder)
                 if let u = URL(string: value), u.scheme?.hasPrefix("http") == true {
-                    Button { NSWorkspace.shared.open(u) } label: { Image(systemName: "arrow.up.right.square") }.buttonStyle(.plain)
+                    Button { Platform.open(u) } label: { Image(systemName: "arrow.up.right.square") }.buttonStyle(.plain)
                 }
             }
         case .checkbox:
@@ -574,14 +579,14 @@ struct CustomFieldEditor: View {
             HStack {
                 TextField("+971 …", text: text).textFieldStyle(.roundedBorder)
                 if !compact, !value.isEmpty, let u = URL(string: "tel:" + value.filter { $0.isNumber || $0 == "+" }) {
-                    Button { NSWorkspace.shared.open(u) } label: { Image(systemName: "phone") }.buttonStyle(.plain)
+                    Button { Platform.open(u) } label: { Image(systemName: "phone") }.buttonStyle(.plain)
                 }
             }
         case .location:
             HStack {
                 TextField("Address or place", text: text).textFieldStyle(.roundedBorder)
                 if !compact, !value.isEmpty, let q = value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed), let u = URL(string: "maps://?q=\(q)") {
-                    Button { NSWorkspace.shared.open(u) } label: { Image(systemName: "map") }.buttonStyle(.plain).help("Open in Maps")
+                    Button { Platform.open(u) } label: { Image(systemName: "map") }.buttonStyle(.plain).help("Open in Maps")
                 }
             }
         case .people:
