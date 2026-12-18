@@ -4,9 +4,9 @@
 for f in shots/*.jpg; do
   [ -f "$f" ] || continue
   n=$(basename "$f" .jpg)
-  base64 -i "$f" | tr -d '\n' | fold -w 65000 > "$f.b64"
+  base64 -i "$f" | tr -d '\n' | fold -w 65000 > "$f.b64"; echo >> "$f.b64"
   i=0
-  while IFS= read -r chunk <&3; do
+  while IFS= read -r chunk <&3 || [ -n "$chunk" ]; do
     sleep 2
     jq -n --arg name "shot $n $i" --arg sha "$GITHUB_SHA" --arg text "$chunk" \
       '{name:$name, head_sha:$sha, status:"completed", conclusion:"neutral", output:{title:$name, summary:"screenshot", text:$text}}' \
