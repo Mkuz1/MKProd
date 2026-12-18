@@ -77,7 +77,7 @@ fun FinanceScreen(nav: Nav, cloud: Cloud, work: Work) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val approvals = work.approvals()
     Column {
-        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp, containerColor = Color.Transparent, divider = {}) {
             listOf("Approvals", "Orders", "Budgets", "Contracts").forEachIndexed { i, t ->
                 Tab(tab == i, { tab = i }, text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -25,6 +25,8 @@ final class Store {
     }
     let cloud = CloudSync()
     var selection: SidebarItem? = .home
+    /// iPhone: the selected tab (see `PhoneTab`).
+    var phoneTab: PhoneTab = .home
     var openTaskId: UUID?
     var showCommandPalette = false
     /// iPhone and iPad: the Settings sheet (the Mac has a Settings window).

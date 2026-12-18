@@ -1,5 +1,7 @@
 package com.mkoussa.mkprod.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +62,7 @@ fun DocsScreen(nav: Nav, cloud: Cloud, work: Work) {
                 item(key = d.str("id")) {
                     Card(Modifier.fillMaxWidth().clickable { nav.push(Dest.Doc(d.str("id"))) }) {
                         ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             leadingContent = { Icon(Icons.Default.Description, null, tint = Brand) },
                             headlineContent = { Text(d.str("title").ifEmpty { "Untitled" }, fontWeight = FontWeight.Medium) },
                             supportingContent = { Text(d.str("body").lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('#', ' ') ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -135,6 +138,7 @@ fun ChatScreen(nav: Nav, cloud: Cloud, work: Work) {
                 val last = work.messages(c.str("id")).lastOrNull()
                 Card(Modifier.fillMaxWidth().clickable { nav.push(Dest.Channel(c.str("id"))) }) {
                     ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = { Icon(Icons.Default.Tag, null, tint = Brand) },
                         headlineContent = { Text(c.str("name")) },
                         supportingContent = { last?.let { Text("${work.memberName(it.str("authorId"))}: ${it.str("text")}", maxLines = 1, overflow = TextOverflow.Ellipsis) } },

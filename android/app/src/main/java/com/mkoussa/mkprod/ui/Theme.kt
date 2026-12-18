@@ -19,16 +19,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Brand = Color(0xFF7B68EE)
-val BrandPink = Color(0xFFD6409F)
+/** The one accent colour (formal blue), shared with the iPhone/Mac apps. */
+val Brand = Color(0xFF0A64D8)
+/** App mark navy. */
+val BrandNavy = Color(0xFF1A2438)
+val NavyGradient = listOf(Color(0xFF25324F), Color(0xFF101827))
 
 private val Light = lightColorScheme(
-    primary = Brand, onPrimary = Color.White, primaryContainer = Color(0xFFE6E1FF), onPrimaryContainer = Color(0xFF22175E),
-    secondary = BrandPink, background = Color(0xFFF4F5FA), surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFECEDF5),
+    primary = Brand, onPrimary = Color.White, primaryContainer = Color(0xFFDCE8FB), onPrimaryContainer = Color(0xFF062A5C),
+    secondary = Color(0xFF5B6475), background = Color(0xFFF2F2F7), surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFE9E9EF),
+    // Grouped style: grey page, solid white cards and rows.
+    surfaceContainerHighest = Color.White, surfaceContainerHigh = Color.White, surfaceContainer = Color.White, surfaceContainerLow = Color.White,
+    error = Color(0xFFD70015),
 )
 private val Dark = darkColorScheme(
-    primary = Color(0xFFA99BFF), onPrimary = Color(0xFF22175E), primaryContainer = Color(0xFF3B2F8F), onPrimaryContainer = Color(0xFFE6E1FF),
-    secondary = Color(0xFFFF8AC8), background = Color(0xFF14151B), surface = Color(0xFF1B1C24), surfaceVariant = Color(0xFF262833),
+    primary = Color(0xFF3B8BF5), onPrimary = Color.White, primaryContainer = Color(0xFF0B3A78), onPrimaryContainer = Color(0xFFDCE8FB),
+    secondary = Color(0xFF9AA3B5), background = Color(0xFF000000), surface = Color(0xFF1C1C1E), surfaceVariant = Color(0xFF2C2C2E),
+    surfaceContainerHighest = Color(0xFF1C1C1E), surfaceContainerHigh = Color(0xFF1C1C1E), surfaceContainer = Color(0xFF1C1C1E), surfaceContainerLow = Color(0xFF1C1C1E),
+    error = Color(0xFFFF453A),
 )
 
 @Composable

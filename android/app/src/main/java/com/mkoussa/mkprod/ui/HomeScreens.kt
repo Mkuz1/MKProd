@@ -1,5 +1,15 @@
 package com.mkoussa.mkprod.ui
 
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +31,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -47,12 +58,18 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-private fun Stat(label: String, value: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    Card(modifier.fillMaxHeight().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f))) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = color)
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
-        }
+private fun Stat(label: String, value: String, color: Color, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "stat")
+    Column(
+        modifier.fillMaxHeight().scale(scale).card(RoundedCornerShape(22.dp)).clickable(source, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
     }
 }
 
@@ -66,14 +83,14 @@ fun HomeScreen(nav: Nav, cloud: Cloud, work: Work) {
     RefreshList(cloud) {
         item("hello") {
             val name = cloud.session?.name?.ifEmpty { null } ?: cloud.session?.email ?: ""
-            Text("Hello, ${name.substringBefore(" ")}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("Hello, ${name.substringBefore(" ")}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
         item("stats") {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Stat("My tasks", "$mine", Brand, Modifier.weight(1f)) { nav.select(Tab.Tasks) }
-                Stat("Overdue", "$overdue", Color(0xFFEF4444), Modifier.weight(1f)) {}
-                Stat("Approve", "${approvals.size}", Color(0xFFF59E0B), Modifier.weight(1f)) { nav.select(Tab.Finance) }
-                Stat("Unread", "${work.unreadCount()}", Color(0xFF3B82F6), Modifier.weight(1f)) { nav.select(Tab.Inbox) }
+                Stat("My tasks", "$mine", Brand, Icons.Default.Person, Modifier.weight(1f)) { nav.select(Tab.Tasks) }
+                Stat("Overdue", "$overdue", Color(0xFFEF4444), Icons.Default.Warning, Modifier.weight(1f)) { nav.select(Tab.Tasks) }
+                Stat("Approve", "${approvals.size}", Color(0xFFF59E0B), Icons.Default.Verified, Modifier.weight(1f)) { nav.select(Tab.Finance) }
+                Stat("Unread", "${work.unreadCount()}", Color(0xFF3B82F6), Icons.Default.Inbox, Modifier.weight(1f)) { nav.select(Tab.Inbox) }
             }
         }
         header("Due today & overdue")
@@ -106,6 +123,7 @@ fun InboxScreen(nav: Nav, cloud: Cloud, work: Work) {
                     colors = if (unread) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer) else CardDefaults.cardColors(),
                 ) {
                     ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text(n.str("text"), fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal) },
                         supportingContent = { n.date("date")?.let { Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(it)) } },
                         trailingContent = { IconButton({ work.clear(n) }) { Icon(Icons.Default.Close, "Clear") } },
@@ -120,6 +138,7 @@ fun InboxScreen(nav: Nav, cloud: Cloud, work: Work) {
 private fun MenuRow(icon: ImageVector, title: String, subtitle: String? = null, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { Icon(icon, null, tint = Brand) },
             headlineContent = { Text(title) },
             supportingContent = subtitle?.let { { Text(it) } },
@@ -147,6 +166,7 @@ fun SettingsScreen(cloud: Cloud) {
         item("acct") {
             Card(Modifier.fillMaxWidth()) {
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { Avatar(s?.name?.ifEmpty { s.email } ?: "", cloud.team.firstOrNull { it.id == cloud.me }?.color, 40) },
                     headlineContent = { Text(s?.name?.ifEmpty { null } ?: "—", fontWeight = FontWeight.SemiBold) },
                     supportingContent = { Text(s?.email ?: "") },
@@ -160,6 +180,7 @@ fun SettingsScreen(cloud: Cloud) {
         item("ws") {
             Card(Modifier.fillMaxWidth()) {
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { Icon(Icons.Default.Business, null, tint = Brand) },
                     headlineContent = { Text(cloud.workspaceName.ifEmpty { "Workspace" }) },
                     supportingContent = { Text("Your role: ${cloud.role} · ${cloud.team.size} members") },
@@ -180,6 +201,7 @@ fun SettingsScreen(cloud: Cloud) {
         cloud.team.forEach { m ->
             item(key = "m-" + m.id) {
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { Avatar(m.name, m.color) },
                     headlineContent = { Text(m.name) },
                     supportingContent = { Text("${m.email} · ${m.role}") },

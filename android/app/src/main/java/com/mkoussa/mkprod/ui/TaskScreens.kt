@@ -1,5 +1,7 @@
 package com.mkoussa.mkprod.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,6 +109,7 @@ fun SpacesScreen(nav: Nav, cloud: Cloud, work: Work) {
             item(key = s.str("id")) {
                 Card(Modifier.fillMaxWidth().clickable { nav.push(Dest.Space(s.str("id"))) }) {
                     ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = { Icon(Icons.Default.GridView, null, tint = parseColor(s.str("colorHex"))) },
                         headlineContent = { Text(s.str("name"), fontWeight = FontWeight.SemiBold) },
                         supportingContent = { Text("${work.lists(s.str("id")).size} lists") },
@@ -131,6 +134,7 @@ fun SpaceScreen(id: String, nav: Nav, cloud: Cloud, work: Work) {
                     val open = work.tasks(l.str("id")).count { !work.isClosed(it) }
                     Card(Modifier.fillMaxWidth().clickable { nav.push(Dest.TaskList(l.str("id"))) }) {
                         ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             leadingContent = { Icon(Icons.AutoMirrored.Filled.List, null, tint = parseColor(l.str("colorHex"))) },
                             headlineContent = { Text(l.str("name")) },
                             supportingContent = { Text("$open open") },

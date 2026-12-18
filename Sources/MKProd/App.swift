@@ -14,7 +14,7 @@ struct MKProdMobileApp: App {
             ContentView()
                 .environment(store)
                 .onAppear {
-                    if PreviewMode.on { PreviewMode.apply(store) } else { store.requestNotificationPermission() }
+                    if PreviewMode.on { PreviewMode.apply(store) } else if !PreviewMode.quiet { store.requestNotificationPermission() }
                 }
         }
     }
@@ -30,6 +30,7 @@ struct MKProdApp: App {
             ContentView()
                 .environment(store)
                 .frame(minWidth: 1000, minHeight: 640)
+                .tint(Color.mkAccent)
                 .onAppear {
                     store.requestNotificationPermission()
                     GlobalHotKey.action = { [store] in QuickAddPanel.show(store: store) }
