@@ -12,7 +12,7 @@ for dev in iPhone iPad; do
   xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b >/dev/null
   xcrun simctl install "$u" "$app"
   for s in onboarding home list task approvals more settings; do
-    if [ "$s" = onboarding ]; then xcrun simctl launch "$u" "$bid" >/dev/null; else xcrun simctl launch "$u" "$bid" -MKPreview "$s" >/dev/null; fi
+    if [ "$s" = onboarding ]; then xcrun simctl launch "$u" "$bid" -MKQuiet >/dev/null; else xcrun simctl launch "$u" "$bid" -MKPreview "$s" >/dev/null; fi
     sleep 8
     echo "shot $dev $s"
     xcrun simctl io "$u" screenshot "shots/$dev-$s.png" >/dev/null 2>&1

@@ -9,8 +9,11 @@ enum PreviewMode {
         guard let i = a.firstIndex(of: "-MKPreview"), i + 1 < a.count else { return nil }
         return a[i + 1]
     }()
+    /// `-MKQuiet`: skip the notification permission prompt (CI screenshots of the sign-in screen).
+    static let quiet = ProcessInfo.processInfo.arguments.contains("-MKQuiet")
     #else
     static let screen: String? = nil
+    static let quiet = false
     #endif
 
     static var on: Bool { screen != nil }
