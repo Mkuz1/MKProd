@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(AppKit)
 import AppKit
+#endif
 import SwiftUI
 import CryptoKit
 
@@ -112,7 +114,7 @@ final class CloudSync {
             let interval: TimeInterval = Date().timeIntervalSince(self.lastActivity) < 60 ? 2 : 6
             if Date().timeIntervalSince(self.lastPoll) >= interval { self.lastPoll = Date(); self.syncSoon(delay: 0) }
         }
-        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: Platform.didBecomeActive, object: nil, queue: .main) { [weak self] _ in
             self?.syncSoon(delay: 0)
         }
         syncSoon(delay: 0.5)

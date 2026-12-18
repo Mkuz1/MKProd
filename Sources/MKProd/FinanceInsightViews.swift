@@ -1,6 +1,9 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import Charts
+#if canImport(AppKit)
 import AppKit
+#endif
 
 private struct YearPoint: Identifiable {
     var id: String { "\(category)-\(year)" }
@@ -195,7 +198,7 @@ struct FinanceAnalyticsView: View {
                 Text("Spend analysis").tag(2)
                 Text("Order time").tag(3)
             }
-            .pickerStyle(.segmented).labelsHidden().frame(width: 560).padding(12)
+            .pickerStyle(.segmented).labelsHidden().mkWidth(560).padding(12)
             Divider()
             ScrollView {
                 Group {
@@ -281,7 +284,7 @@ struct FinanceAnalyticsView: View {
                         Text(store.money(r.2.allocated))
                         Text(store.money(actual))
                         Text(store.money(r.2.allocated - actual)).foregroundStyle(actual > r.2.allocated ? .red : .green)
-                        UtilizationBar(figures: r.2).frame(width: 120)
+                        UtilizationBar(figures: r.2).mkWidth(120)
                     }
                 }
             }
@@ -430,19 +433,20 @@ struct FinanceReportsView: View {
 
     @MainActor
     private func exportExecutivePDF() {
-        let p = NSSavePanel()
-        p.nameFieldStringValue = "executive-report.pdf"
-        guard p.runModal() == .OK, let url = p.url else { return }
         let renderer = ImageRenderer(content: ExecutiveReport().environment(store).frame(width: 800).padding(30).background(Color.white).environment(\.colorScheme, .light))
-        renderer.render { size, draw in
-            var box = CGRect(origin: .zero, size: size)
-            guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
-            ctx.beginPDFPage(nil)
-            draw(ctx)
-            ctx.endPDFPage()
-            ctx.closePDF()
+        Platform.save(name: "executive-report.pdf", types: [.pdf]) { url in
+            renderer.render { size, draw in
+                var box = CGRect(origin: .zero, size: size)
+                guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
+                ctx.beginPDFPage(nil)
+                draw(ctx)
+                ctx.endPDFPage()
+                ctx.closePDF()
+            }
+            #if os(macOS)
+            Platform.open(url)
+            #endif
         }
-        NSWorkspace.shared.open(url)
     }
 }
 
@@ -467,8 +471,8 @@ struct ExecutiveReport: View {
             ForEach(store.data.entities) { e in
                 let f = budgets.filter { $0.entityId == e.id }.map { store.figures(budget: $0) }.reduce(LineFigures(), +)
                 HStack {
-                    Text(e.name).frame(width: 200, alignment: .leading)
-                    UtilizationBar(figures: f).frame(width: 260)
+                    Text(e.name).mkWidth(200, alignment: .leading)
+                    UtilizationBar(figures: f).mkWidth(260)
                     Text("\(Int(f.utilization * 100))%").frame(width: 50)
                     Text(store.money(f.balance) + " left")
                 }
@@ -538,7 +542,7 @@ struct FinanceSettingsView: View {
                         if li < e.approvalLevels.count - 1 { Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary) }
                     }
                     TextField("Add level", text: Binding(get: { newLevel[e.id] ?? "" }, set: { newLevel[e.id] = $0 }))
-                        .frame(width: 120)
+                        .mkWidth(120)
                         .onSubmit {
                             let v = (newLevel[e.id] ?? "").trimmingCharacters(in: .whitespaces)
                             if !v.isEmpty && !e.approvalLevels.contains(v) { store.data.entities[i].approvalLevels.append(v) }
@@ -549,7 +553,7 @@ struct FinanceSettingsView: View {
                 ForEach(store.data.members) { m in
                     HStack {
                         AvatarView(member: m, size: 18)
-                        Text(m.name).frame(width: 180, alignment: .leading)
+                        Text(m.name).mkWidth(180, alignment: .leading)
                         Picker("", selection: Binding(get: { e.role(of: m.id) ?? "" }, set: { r in
                             store.data.entities[i].roles.removeAll { $0.memberId == m.id }
                             if !r.isEmpty { store.data.entities[i].roles.append(EntityRoleAssignment(memberId: m.id, role: r)) }
@@ -557,7 +561,7 @@ struct FinanceSettingsView: View {
                             Text("No role").tag("")
                             ForEach(e.approvalLevels, id: \.self) { Text($0).tag($0) }
                         }
-                        .labelsHidden().frame(width: 180)
+                        .labelsHidden().mkWidth(180)
                     }
                     .font(.callout)
                 }
@@ -639,7 +643,7 @@ struct AuditLogView: View {
         let rows = store.data.audit.reversed().filter { search.isEmpty || ($0.action + $0.details + (store.member($0.memberId)?.name ?? "")).localizedCaseInsensitiveContains(search) }
         VStack(spacing: 0) {
             HStack {
-                TextField("Search log", text: $search).textFieldStyle(.roundedBorder).frame(width: 260)
+                TextField("Search log", text: $search).textFieldStyle(.roundedBorder).mkWidth(260)
                 Spacer()
                 Text("\(store.data.audit.count) entries").foregroundStyle(.secondary)
             }

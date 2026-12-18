@@ -1,0 +1,87 @@
+# Compile check for the native iPhone/iPad and Mac apps on work branches (claude/**). Compiler
+# errors show up as annotations on the commit's check run. Builds nothing for release.
+name: Native compile check
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['Sources/**', 'ios/**', 'Package.swift', 'scripts/annotate.sh', 'scripts/sim-shots.sh', 'scripts/shot-notice.sh', '.github/workflows/native-check.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - name: Generate the Xcode project
+        run: brew install xcodegen >/dev/null && cd ios && xcodegen generate
+      - name: Build for the iOS simulator
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/MKProd.xcodeproj -scheme MKProd -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > ios.log 2>&1
+      - { name: Errors 1-10, if: steps.build.outcome == 'failure', run: scripts/annotate.sh ios.log 0 }
+      - { name: Errors 11-20, if: steps.build.outcome == 'failure', run: scripts/annotate.sh ios.log 10 }
+      - { name: Errors 21-30, if: steps.build.outcome == 'failure', run: scripts/annotate.sh ios.log 20 }
+      - { name: Errors 31-40, if: steps.build.outcome == 'failure', run: scripts/annotate.sh ios.log 30 }
+      - { name: Errors 41-50, if: steps.build.outcome == 'failure', run: scripts/annotate.sh ios.log 40 }
+      - name: Screenshots on iPhone and iPad simulators
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: scripts/sim-shots.sh 2>&1 | tee shots.log
+      - name: Post screenshots
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: scripts/shot-notice.sh
+      - name: Result
+        run: |
+          grep -E "error:" ios.log | head -40 || true
+          tail -5 ios.log
+          test "${{ steps.build.outcome }}" = success
+  catalyst:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - name: Generate the Xcode project
+        run: brew install xcodegen >/dev/null && cd ios && xcodegen generate
+      - name: Build for Mac Catalyst
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/MKProd.xcodeproj -scheme MKProd -configuration Debug \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' CODE_SIGNING_ALLOWED=NO build > cat.log 2>&1
+      - { name: Errors 1-10, if: steps.build.outcome == 'failure', run: scripts/annotate.sh cat.log 0 }
+      - { name: Errors 11-20, if: steps.build.outcome == 'failure', run: scripts/annotate.sh cat.log 10 }
+      - name: Result
+        run: |
+          tail -5 cat.log
+          test "${{ steps.build.outcome }}" = success
+  mac:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - name: swift build
+        id: build
+        continue-on-error: true
+        run: set -o pipefail; swift build -c debug > mac.log 2>&1
+      - { name: Errors 1-10, if: steps.build.outcome == 'failure', run: scripts/annotate.sh mac.log 0 }
+      - { name: Errors 11-20, if: steps.build.outcome == 'failure', run: scripts/annotate.sh mac.log 10 }
+      - name: Result
+        run: |
+          tail -5 mac.log
+          test "${{ steps.build.outcome }}" = success

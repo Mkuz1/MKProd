@@ -54,9 +54,9 @@ struct GoalsView: View {
                 if !g.details.isEmpty { Text(g.details).foregroundStyle(.secondary) }
                 ForEach(g.targets) { t in
                     HStack {
-                        Text(t.name).frame(width: 220, alignment: .leading)
+                        Text(t.name).mkWidth(220, alignment: .leading)
                         ProgressView(value: store.progress(t)).tint(Color(hex: g.colorHex))
-                        Text(targetLabel(t)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 130, alignment: .trailing)
+                        Text(targetLabel(t)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).mkWidth(130, alignment: .trailing)
                     }
                     .font(.callout)
                 }
@@ -104,7 +104,7 @@ struct GoalEditor: View {
                             VStack(alignment: .leading) {
                                 HStack {
                                     TextField("Target name", text: $t.name)
-                                    Picker("", selection: $t.kind) { ForEach(TargetKind.allCases) { Text($0.label).tag($0) } }.labelsHidden().frame(width: 120)
+                                    Picker("", selection: $t.kind) { ForEach(TargetKind.allCases) { Text($0.label).tag($0) } }.labelsHidden().mkWidth(120)
                                     Button { let id = t.id; DispatchQueue.main.async { store.data.goals[i].targets.removeAll { $0.id == id } } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless)
                                 }
                                 switch t.kind {
@@ -138,7 +138,7 @@ struct GoalEditor: View {
                 }
                 .padding()
             }
-            .frame(width: 560, height: 600)
+            .mkSheet(560, 600)
         }
     }
 }
@@ -313,7 +313,7 @@ struct WidgetCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(store.data.goals) { g in
                         HStack {
-                            Text(g.name).frame(width: 160, alignment: .leading).lineLimit(1)
+                            Text(g.name).mkWidth(160, alignment: .leading).lineLimit(1)
                             ProgressView(value: store.progress(g)).tint(Color(hex: g.colorHex))
                             Text("\(Int(store.progress(g) * 100))%").font(.caption.monospacedDigit())
                         }
@@ -367,7 +367,7 @@ struct TimesheetView: View {
                     Text("Everyone").tag(UUID?.none)
                     ForEach(store.data.members) { Text($0.name).tag(Optional($0.id)) }
                 }
-                .frame(width: 220)
+                .mkWidth(220)
                 Text("Total: \(entries.reduce(0) { $0 + $1.duration }.hoursMinutes)").bold()
                 Text("Billable: \(entries.filter(\.billable).reduce(0) { $0 + $1.duration }.hoursMinutes)").foregroundStyle(.green)
             }
@@ -376,7 +376,7 @@ struct TimesheetView: View {
             ScrollView {
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                     GridRow {
-                        Text("Task").bold().frame(width: 260, alignment: .leading)
+                        Text("Task").bold().mkWidth(260, alignment: .leading)
                         ForEach(days, id: \.self) { d in Text(d.formatted(.dateTime.weekday(.abbreviated).day())).bold().frame(width: 70) }
                         Text("Total").bold().frame(width: 70)
                     }
@@ -384,7 +384,7 @@ struct TimesheetView: View {
                     ForEach(taskIds, id: \.self) { key in
                         let rowEntries = entries.filter { ($0.taskId?.uuidString ?? "none") == key }
                         GridRow {
-                            Text(store.task(UUID(uuidString: key))?.title ?? "No task").lineLimit(1).frame(width: 260, alignment: .leading)
+                            Text(store.task(UUID(uuidString: key))?.title ?? "No task").lineLimit(1).mkWidth(260, alignment: .leading)
                                 .onTapGesture { if let id = UUID(uuidString: key) { store.openTaskId = id } }
                             ForEach(days, id: \.self) { d in
                                 let s = rowEntries.filter { Calendar.current.isDate($0.start, inSameDayAs: d) }.reduce(0) { $0 + $1.duration }
@@ -395,7 +395,7 @@ struct TimesheetView: View {
                     }
                     Divider()
                     GridRow {
-                        Text("Daily total").bold().frame(width: 260, alignment: .leading)
+                        Text("Daily total").bold().mkWidth(260, alignment: .leading)
                         ForEach(days, id: \.self) { d in
                             Text(entries.filter { Calendar.current.isDate($0.start, inSameDayAs: d) }.reduce(0) { $0 + $1.duration }.hoursMinutes).bold().frame(width: 70)
                         }
@@ -409,7 +409,7 @@ struct TimesheetView: View {
                     ForEach(entries.sorted { $0.start > $1.start }) { e in
                         HStack {
                             AvatarView(member: store.member(e.memberId), size: 18)
-                            Text(store.task(e.taskId)?.title ?? "No task").lineLimit(1).frame(width: 240, alignment: .leading)
+                            Text(store.task(e.taskId)?.title ?? "No task").lineLimit(1).mkWidth(240, alignment: .leading)
                             Text(e.start.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
                             Text("→ \(e.end?.formatted(date: .omitted, time: .shortened) ?? "running")").foregroundStyle(.secondary)
                             Spacer()
@@ -470,16 +470,16 @@ struct AutomationsView: View {
                                     Text("All spaces").tag(UUID?.none)
                                     ForEach(store.data.spaces) { Text($0.name).tag(Optional($0.id)) }
                                 }
-                                .labelsHidden().frame(width: 140)
+                                .labelsHidden().mkWidth(140)
                                 Text("WHEN").font(.caption.bold()).foregroundStyle(.secondary)
                                 Picker("", selection: $a.trigger) { ForEach(TriggerType.allCases) { Text($0.label).tag($0) } }
-                                    .labelsHidden().frame(width: 170)
+                                    .labelsHidden().mkWidth(170)
                                 if a.trigger != .taskCreated && a.trigger != .dueDatePassed {
                                     valueField(for: a.trigger, value: $a.triggerValue, placeholder: "any")
                                 }
                                 Text("THEN").font(.caption.bold()).foregroundStyle(.secondary)
                                 Picker("", selection: $a.action) { ForEach(ActionType.allCases) { Text($0.label).tag($0) } }
-                                    .labelsHidden().frame(width: 200)
+                                    .labelsHidden().mkWidth(200)
                                 if a.action != .archive { actionField(a.action, value: $a.actionValue) }
                             }
                         }
@@ -498,13 +498,13 @@ struct AutomationsView: View {
     private func valueField(for trigger: TriggerType, value: Binding<String>, placeholder: String) -> some View {
         switch trigger {
         case .statusChanged:
-            Picker("", selection: value) { Text("Any").tag(""); ForEach(statusNames, id: \.self) { Text($0).tag($0) } }.labelsHidden().frame(width: 130)
+            Picker("", selection: value) { Text("Any").tag(""); ForEach(statusNames, id: \.self) { Text($0).tag($0) } }.labelsHidden().mkWidth(130)
         case .priorityChanged:
-            Picker("", selection: value) { Text("Any").tag(""); ForEach(Priority.allCases) { Text($0.label).tag($0.label) } }.labelsHidden().frame(width: 130)
+            Picker("", selection: value) { Text("Any").tag(""); ForEach(Priority.allCases) { Text($0.label).tag($0.label) } }.labelsHidden().mkWidth(130)
         case .assigneeAdded:
-            Picker("", selection: value) { Text("Anyone").tag(""); ForEach(store.data.members) { Text($0.name).tag($0.name) } }.labelsHidden().frame(width: 130)
+            Picker("", selection: value) { Text("Anyone").tag(""); ForEach(store.data.members) { Text($0.name).tag($0.name) } }.labelsHidden().mkWidth(130)
         default:
-            TextField(placeholder, text: value).frame(width: 110)
+            TextField(placeholder, text: value).mkWidth(110)
         }
     }
 
@@ -512,15 +512,15 @@ struct AutomationsView: View {
     private func actionField(_ action: ActionType, value: Binding<String>) -> some View {
         switch action {
         case .setStatus:
-            Picker("", selection: value) { ForEach(statusNames, id: \.self) { Text($0).tag($0) } }.labelsHidden().frame(width: 130)
+            Picker("", selection: value) { ForEach(statusNames, id: \.self) { Text($0).tag($0) } }.labelsHidden().mkWidth(130)
         case .setPriority:
-            Picker("", selection: value) { ForEach(Priority.allCases) { Text($0.label).tag($0.label) } }.labelsHidden().frame(width: 130)
+            Picker("", selection: value) { ForEach(Priority.allCases) { Text($0.label).tag($0.label) } }.labelsHidden().mkWidth(130)
         case .assign:
-            Picker("", selection: value) { ForEach(store.data.members) { Text($0.name).tag($0.name) } }.labelsHidden().frame(width: 130)
+            Picker("", selection: value) { ForEach(store.data.members) { Text($0.name).tag($0.name) } }.labelsHidden().mkWidth(130)
         case .moveToList:
-            Picker("", selection: value) { ForEach(store.data.lists) { Text($0.name).tag($0.name) } }.labelsHidden().frame(width: 130)
+            Picker("", selection: value) { ForEach(store.data.lists) { Text($0.name).tag($0.name) } }.labelsHidden().mkWidth(130)
         default:
-            TextField("value", text: value).frame(width: 160)
+            TextField("value", text: value).mkWidth(160)
         }
     }
 }

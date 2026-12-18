@@ -16,13 +16,13 @@ struct HomeView: View {
                     Text(greeting + ", " + (store.me.name.split(separator: " ").first.map(String.init) ?? "")).font(.largeTitle.bold())
                     Text(Date().formatted(date: .complete, time: .omitted)).foregroundStyle(.secondary)
                 }
-                HStack(spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: Platform.isPhone ? 2 : 4), spacing: 12) {
                     stat("Overdue", mine.filter(store.isOverdue).count, .red, "exclamationmark.circle")
                     stat("Due today", mine.filter { $0.dueDate.map { Calendar.current.isDateInToday($0) } ?? false }.count, .orange, "sun.max")
                     stat("Assigned to me", mine.count, .blue, "person")
                     stat("Completed this week", store.data.tasks.filter { ($0.completedAt ?? .distantPast) > Date().adding(days: -7) }.count, .green, "checkmark.seal")
                 }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: Platform.isPhone ? 1 : 2), spacing: 16) {
                     card("My Work", icon: "checklist") { myWork }
                     card("Reminders", icon: "bell") { remindersCard }
                     card("Recents", icon: "clock.arrow.circlepath") { recents }
@@ -37,9 +37,12 @@ struct HomeView: View {
                     card("Assigned comments", icon: "text.bubble") { assignedComments }
                 }
             }
-            .padding(24)
+            .padding(Platform.isPhone ? 16 : 24)
         }
         .navigationTitle("Home")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 
     private var greeting: String {
@@ -48,27 +51,39 @@ struct HomeView: View {
     }
 
     private func stat(_ title: String, _ n: Int, _ c: Color, _ icon: String) -> some View {
-        HStack {
-            Image(systemName: icon).font(.title2).foregroundStyle(c)
-            VStack(alignment: .leading) {
-                Text("\(n)").font(.title.bold())
-                Text(title).font(.caption).foregroundStyle(.secondary)
+        Button { store.selection = .myTasks } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.mkAccent)
+                    .frame(height: 24)
+                Text("\(n)")
+                    .font(.system(size: 30, weight: .bold))
+                    .contentTransition(.numericText())
+                    .foregroundStyle(.primary)
+                Text(title).font(.footnote.weight(.medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .contentShape(Rectangle())
         }
-        .padding(14)
-        .background(c.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .buttonStyle(MKPressStyle())
+        .mkCard(radius: 22)
     }
 
     private func card<C: View>(_ title: String, icon: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: icon).font(.headline)
+        VStack(alignment: .leading, spacing: 12) {
+            Label {
+                Text(title).font(.headline)
+            } icon: {
+                Image(systemName: icon).foregroundStyle(Color.accentColor)
+            }
             content()
             Spacer(minLength: 0)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 240, alignment: .topLeading)
-        .mkCard(radius: 12)
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: Platform.isPhone ? 0 : 240, alignment: .topLeading)
+        .mkCard(radius: 24)
     }
 
     private var myWork: some View {
@@ -201,7 +216,7 @@ struct InboxView: View {
         VStack(spacing: 0) {
             HStack {
                 Picker("", selection: $tab) { Text("Inbox").tag(0); Text("Cleared").tag(1) }
-                    .pickerStyle(.segmented).frame(width: 200)
+                    .pickerStyle(.segmented).mkWidth(200)
                 Spacer()
                 Button("Mark all read") { for i in store.data.inbox.indices { store.data.inbox[i].read = true } }
                 Button("Clear all") { for i in store.data.inbox.indices { store.data.inbox[i].cleared = true; store.data.inbox[i].read = true } }
@@ -344,7 +359,7 @@ struct CommandPalette: View {
                 .onChange(of: highlighted) { _, v in proxy.scrollTo(v) }
             }
         }
-        .frame(width: 600, height: 440)
+        .mkSheet(600, 440)
     }
 
     private func run(_ results: [Hit]) {
@@ -368,7 +383,7 @@ struct TemplatesView: View {
                 Picker("Create in", selection: $targetList) {
                     ForEach(store.data.lists.filter { !$0.archived }) { Text($0.name).tag(Optional($0.id)) }
                 }
-                .frame(width: 260)
+                .mkWidth(260)
             }
             .padding(16)
             Divider()
@@ -427,8 +442,10 @@ struct SettingsView: View {
             Picker("I am", selection: $store.data.currentUserId) {
                 ForEach(store.data.members) { Text($0.name).tag($0.id) }
             }
-            LabeledContent("Data file") {
-                Button(store.currentFileURL.path) { NSWorkspace.shared.activateFileViewerSelecting([store.currentFileURL]) }.buttonStyle(.link)
+            if Platform.isMac {
+                LabeledContent("Data file") {
+                    Button(store.currentFileURL.path) { Platform.reveal(store.currentFileURL) }.buttonStyle(.link)
+                }
             }
             LabeledContent("Archived lists") {
                 Menu("\(store.data.lists.filter(\.archived).count) archived") {
@@ -534,7 +551,7 @@ struct SpaceSettingsView: View {
                                 Circle().fill(Color(hex: s.colorHex)).frame(width: 12)
                                 TextField("Status", text: $s.name)
                                 Picker("", selection: $s.kind) { ForEach(StatusKind.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) } }
-                                    .labelsHidden().frame(width: 100)
+                                    .labelsHidden().mkWidth(100)
                                 TextField("WIP", value: Binding(get: { s.wipLimit }, set: { s.wipLimit = ($0 ?? 0) > 0 ? $0 : nil }), format: .number)
                                     .frame(width: 50).help("Work-in-progress limit: Board and List flag the status when it holds more open tasks")
                                 Menu("Color") { ForEach(paletteHexes, id: \.self) { h in Button(h) { s.colorHex = h } } }.fixedSize()
@@ -554,7 +571,7 @@ struct SpaceSettingsView: View {
                                 HStack {
                                     TextField("Field name", text: $f.name)
                                     Picker("", selection: $f.type) { ForEach(FieldType.allCases) { Text($0.label).tag($0) } }
-                                        .labelsHidden().frame(width: 170)
+                                        .labelsHidden().mkWidth(170)
                                     if !f.type.isComputed {
                                         Toggle("Required", isOn: Binding(get: { f.required ?? false }, set: { f.required = $0 ? true : nil })).toggleStyle(.checkbox)
                                             .help("Closing a task with this field empty asks first")
@@ -576,7 +593,7 @@ struct SpaceSettingsView: View {
                                             Text(o).font(.caption).padding(4).background(Color.secondary.opacity(0.15), in: Capsule())
                                                 .onTapGesture { f.options.removeAll { $0 == o } }
                                         }
-                                        TextField("Add option", text: $newOption).frame(width: 120)
+                                        TextField("Add option", text: $newOption).mkWidth(120)
                                             .onSubmit { if !newOption.isEmpty { f.options.append(newOption); newOption = "" } }
                                     }
                                 }

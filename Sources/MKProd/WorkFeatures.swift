@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 
 // Work-management rules shared by the task views: task IDs, task types, close warnings, rescheduling
 // of dependent tasks and subtasks, time in status, multiple lists, comment reactions and saved views.
@@ -64,16 +66,24 @@ extension Store {
         return out
     }
 
-    /// Asks before a change closes a task that still has open work. Headless (tests) always proceeds.
-    func confirmClose(_ t: TaskItem) -> Bool {
+    /// Asks before a change closes a task that still has open work. Returns true when the change
+    /// may go ahead now. On the Mac the question is a modal alert; on iPhone and iPad it is shown
+    /// and `apply` runs if the person confirms. Headless (tests) always proceeds.
+    func confirmClose(_ t: TaskItem, apply: @escaping () -> Void) -> Bool {
         let w = closeWarnings(t)
-        guard !w.isEmpty, let app = NSApp, app.isRunning else { return true }
+        guard !w.isEmpty else { return true }
+        #if os(macOS)
+        guard let app = NSApp, app.isRunning else { return true }
         let alert = NSAlert()
         alert.messageText = "Close “\(t.title)” anyway?"
         alert.informativeText = w.map { "• " + $0 }.joined(separator: "\n")
         alert.addButton(withTitle: "Close anyway")
         alert.addButton(withTitle: "Cancel")
         return alert.runModal() == .alertFirstButtonReturn
+        #else
+        Platform.confirm("Close “\(t.title)” anyway?", w.map { "• " + $0 }.joined(separator: "\n"), ok: "Close anyway", then: apply)
+        return false
+        #endif
     }
 
     // MARK: Status history
@@ -227,8 +237,7 @@ struct TaskKeyChip: View {
                 .foregroundStyle(.secondary)
                 .help("Copy \(k)")
                 .onTapGesture {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(k, forType: .string)
+                                        Platform.copy(k)
                 }
         }
     }
@@ -327,7 +336,7 @@ struct SavedViewsBar: View {
     private var savePopover: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Save view").font(.headline)
-            TextField("Name, e.g. My open bugs", text: $name).textFieldStyle(.roundedBorder).frame(width: 260)
+            TextField("Name, e.g. My open bugs", text: $name).textFieldStyle(.roundedBorder).mkWidth(260)
                 .onSubmit(save)
             Toggle("Private: only you see it", isOn: $makePrivate)
             Toggle("Open this view first here", isOn: $makeDefault)
@@ -467,7 +476,7 @@ struct TimeInStatusView: View {
             ForEach(rows, id: \.statusId) { r in
                 HStack(spacing: 8) {
                     Text((r.status?.name ?? "Removed status") + (r.current ? " · now" : ""))
-                        .font(.caption.weight(r.current ? .bold : .regular)).frame(width: 120, alignment: .leading).lineLimit(1)
+                        .font(.caption.weight(r.current ? .bold : .regular)).mkWidth(120, alignment: .leading).lineLimit(1)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.primary.opacity(0.06))

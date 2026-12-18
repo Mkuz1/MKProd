@@ -1,7 +1,10 @@
 # MK Prod on Android
 
-A native Android app around the web app, so every feature is identical to the website and the
-Mac/Windows apps and is always current. Android 7.0 and newer: phones, tablets and foldables.
+A native Android app in Kotlin and Jetpack Compose (Material 3), source in `android/`. Same
+account and the same end-to-end encrypted workspace as the Mac, iPhone, Windows and web apps; the
+encryption (PBKDF2, AES-256-GCM, P-256 ECDH, HKDF) is done on the phone with Android's own crypto
+and is byte-for-byte compatible with the other apps. Android 8.0 and newer: phones, tablets and
+foldables.
 
 ## Install
 
@@ -13,25 +16,24 @@ Mac/Windows apps and is always current. Android 7.0 and newer: phones, tablets a
 - Google Play Protect may warn about an app from outside the store: **More details → Install
   anyway**. (Publishing on Google Play removes that step; it needs a developer account, $25 once.)
 
-Alternative without any download: open https://mkprod.mk-uz02.workers.dev in Chrome and tap
-**Install as an app** at the bottom of the menu. That gives the same app as a Chrome-managed
-install, updated automatically.
+Alternative without any download: the website, https://mkprod.mk-uz02.workers.dev, in Chrome.
 
-## Foldables (Honor Magic V series, Galaxy Z Fold, Pixel Fold…)
+## What is in the app
 
-The app is declared resizable and handles every configuration change itself, so folding,
-unfolding, rotating, split-screen and floating windows never restart it or lose what you were
-typing. The layout is the same responsive one as the website: a phone layout with a slide-in menu
-on the cover screen, and the full sidebar layout on the inner screen or a tablet.
+- Sign in (two-factor, email confirmation), sign up, recovery code, workspace picker (open, join
+  with an invite code, create).
+- **Home** (counts, due today and overdue, pending approvals), **Tasks** (spaces → lists → tasks by
+  status; task detail with status, priority, due date, assignees, description, subtasks,
+  checklist, comments), **Inbox**, **Finance** (approve or reject orders with the same approval
+  levels and delegations as the Mac app, orders, budgets, contracts), **Docs**, **Chat**,
+  **Settings** (account, key fingerprint, team, switch workspace, sign out).
+- Bottom navigation on phones, a navigation rail on tablets and unfolded foldables; pull to
+  refresh; syncs every few seconds while open.
+- Session, keys and the offline copy are encrypted on the device with an Android Keystore key.
 
-## What works, what doesn't
-
-- Everything on the website, including two-factor sign-in, approvals, supplier links, attachments
-  (upload from Files/Gallery, download to the Downloads folder) and Excel exports.
-- Dark mode follows the system setting.
-- Push notifications are not available in this shell (Android's web view has no notification
-  support); the Inbox inside the app and email notifications cover it. A later version can add
-  true push notifications.
+Not in the Android app yet (use the Mac, iPhone/iPad or web app): whiteboards, goals,
+dashboards, time tracking, creating orders and budgets, the catalog, file attachments, member
+management and key rotation, phone notifications.
 
 ## Signing key (one-time, for the owner)
 
@@ -70,20 +72,3 @@ Android Studio: open the `android` folder. Command line (JDK 17 + Android SDK):
 ```bash
 cd android && gradle assembleRelease     # unsigned unless KEYSTORE_* env vars are set
 ```
-
-## Folding phones
-
-Built for book-style foldables such as the Honor Magic V series, Galaxy Z Fold and Pixel Fold,
-and for flip phones:
-
-- **Cover screen:** the phone layout (menu button, slide-in sidebar).
-- **Unfolded:** the sidebar stays on screen next to the page; the task panel fills exactly the
-  right-hand half, so nothing sits on the crease.
-- **Book posture** (half open, like a book): sidebar and navigation in the left half, the page in
-  the right half.
-- **Tabletop posture** (half open, lying flat): the page above the fold, the task panel below it.
-- Folding, unfolding, rotating or going split-screen never reloads the app or loses what you
-  are typing.
-
-The app reads the hinge from Android (Jetpack WindowManager) and passes it to the page; the same
-layouts work in Chrome on a foldable through the browser's Viewport Segments API.

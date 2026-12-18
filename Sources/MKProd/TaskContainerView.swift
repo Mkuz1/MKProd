@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 
 enum ViewMode: String, CaseIterable, Identifiable {
     case list = "List", board = "Board", calendar = "Calendar", gantt = "Gantt", table = "Table", chart = "Chart", workload = "Workload", team = "Team", activity = "Activity", mindmap = "Mind Map", form = "Form"
@@ -166,12 +168,19 @@ struct TaskContainerView: View {
                 activeView = nil; groupBy = .status; sortBy = .manual; filter = TaskFilter()
             })
             .padding(.horizontal, -16)
-            Picker("View", selection: $modeRaw) {
-                ForEach(ViewMode.allCases) { m in Label(m.rawValue, systemImage: m.icon).tag(m.rawValue) }
+            if Platform.isPhone {
+                Picker("View", selection: $modeRaw) {
+                    ForEach(ViewMode.allCases) { m in Label(m.rawValue, systemImage: m.icon).tag(m.rawValue) }
+                }
+                .pickerStyle(.menu)
+            } else {
+                Picker("View", selection: $modeRaw) {
+                    ForEach(ViewMode.allCases) { m in Label(m.rawValue, systemImage: m.icon).tag(m.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -179,6 +188,15 @@ struct TaskContainerView: View {
 
     @ViewBuilder
     private var breadcrumb: some View {
+        if Platform.isPhone {
+            ScrollView(.horizontal, showsIndicators: false) { breadcrumbRow }
+        } else {
+            breadcrumbRow
+        }
+    }
+
+    @ViewBuilder
+    private var breadcrumbRow: some View {
         HStack(spacing: 6) {
             if case .list(let id) = location, let l = store.list(id) {
                 if let s = store.space(l.spaceId) { Text(s.name).foregroundStyle(.secondary) ; Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary) }
@@ -193,8 +211,27 @@ struct TaskContainerView: View {
         }
     }
 
+    @ViewBuilder
     private var filterBar: some View {
-        HStack(spacing: 10) {
+        if Platform.isPhone {
+            VStack(spacing: 8) {
+                quickAdd.frame(maxWidth: .infinity)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) { filterControls }
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        } else {
+            HStack(spacing: 10) {
+                quickAdd.frame(minWidth: 200, maxWidth: 320)
+                Spacer(minLength: 8)
+                filterControls
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        }
+    }
+
+    private var quickAdd: some View {
             HStack {
                 Image(systemName: "plus.circle.fill").foregroundStyle(Color.accentColor)
                 TextField("Add a task and press Return (⌘N)", text: $quickTitle)
@@ -204,13 +241,13 @@ struct TaskContainerView: View {
             }
             .padding(6)
             .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
-            .frame(minWidth: 200, maxWidth: 320)
+    }
 
-            Spacer(minLength: 8)
-
+    @ViewBuilder
+    private var filterControls: some View {
             HStack(spacing: 4) {
                 Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.secondary)
-                TextField("Filter", text: $filter.search).textFieldStyle(.roundedBorder).frame(width: 110)
+                TextField("Filter", text: $filter.search).textFieldStyle(.roundedBorder).mkWidth(110)
             }
             Menu {
                 Picker("Assignee", selection: $filter.assignee) {
@@ -246,8 +283,6 @@ struct TaskContainerView: View {
                 .fixedSize()
             Picker("Sort", selection: $sortBy) { ForEach(SortBy.allCases) { Text($0.rawValue).tag($0) } }
                 .fixedSize()
-        }
-        .padding(.horizontal, 16).padding(.vertical, 8)
     }
 
     private var activeFilterCount: Int {
@@ -433,12 +468,10 @@ struct TaskContextMenu: View {
         Button("Duplicate") { store.duplicateTask(task.id) }
         Button("Save as Template") { store.saveTemplate(from: task.id) }
         Button("Copy Link") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString("mkprod://task/\(task.id.uuidString)", forType: .string)
+                        Platform.copy("mkprod://task/\(task.id.uuidString)")
         }
         Button("Copy Title") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(task.title, forType: .string)
+                        Platform.copy(task.title)
         }
         Divider()
         Button("Archive") { store.updateTask(task.id) { $0.archived = true } }
@@ -507,7 +540,9 @@ struct TaskListView: View {
         }
     }
 
+    @ViewBuilder
     private var columnHeader: some View {
+        if !Platform.isPhone {
         HStack {
             Text("Name").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 36)
             Text("Assignee").frame(width: 80)
@@ -517,6 +552,7 @@ struct TaskListView: View {
         }
         .font(.caption).foregroundStyle(.tertiary)
         .padding(.vertical, 4)
+        }
     }
 
     private func toggle(_ id: String) {
@@ -575,6 +611,7 @@ struct TaskRow: View {
             .frame(width: 12)
             .padding(.leading, CGFloat(depth) * 22)
 
+            if !Platform.isPhone {
             Button { toggleSelected() } label: {
                 Image(systemName: selected.contains(task.id) ? "checkmark.square.fill" : "square")
                     .foregroundStyle(selected.contains(task.id) ? Color.accentColor : .secondary)
@@ -582,6 +619,7 @@ struct TaskRow: View {
             .buttonStyle(.plain)
             .opacity(hovering || !selected.isEmpty ? 1 : 0.2)
             .help("Select for bulk edit (or ⌘-click the row)")
+            }
 
             Button {
                 let st = store.statuses(for: task)
@@ -625,13 +663,24 @@ struct TaskRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
 
-            AssigneeMenu(task: task).frame(width: 80)
-            DatePopoverButton(date: task.dueDate, overdue: store.isOverdue(task)) { d in store.updateTask(task.id) { $0.dueDate = d } }
-                .frame(width: 80)
-            PriorityMenu(task: task).frame(width: 60)
-            Text(store.tracked(task.id) > 0 ? store.tracked(task.id).hoursMinutes : "—")
-                .font(.caption).foregroundStyle(.secondary).frame(width: 60)
+            if Platform.isPhone {
+                // Narrow screen: name first; due date and assignee only. The rest is in the task panel.
+                if let due = task.dueDate {
+                    Text(due.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.caption).foregroundStyle(store.isOverdue(task) ? .red : .secondary)
+                        .fixedSize()
+                }
+                AvatarStack(ids: task.assigneeIds, size: 20)
+            } else {
+                AssigneeMenu(task: task).frame(width: 80)
+                DatePopoverButton(date: task.dueDate, overdue: store.isOverdue(task)) { d in store.updateTask(task.id) { $0.dueDate = d } }
+                    .frame(width: 80)
+                PriorityMenu(task: task).frame(width: 60)
+                Text(store.tracked(task.id) > 0 ? store.tracked(task.id).hoursMinutes : "—")
+                    .font(.caption).foregroundStyle(.secondary).frame(width: 60)
+            }
         }
         .padding(.vertical, 6).padding(.horizontal, 6)
         .background(
@@ -641,7 +690,7 @@ struct TaskRow: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture {
-            if NSEvent.modifierFlags.contains(.command) || !selected.isEmpty { toggleSelected() } else { store.openTaskId = task.id }
+            if Platform.commandKeyDown || !selected.isEmpty { toggleSelected() } else { store.openTaskId = task.id }
         }
         .draggable(task.id.uuidString)
         .contextMenu { TaskContextMenu(task: task) }
@@ -728,7 +777,7 @@ struct BoardView: View {
             }
         }
         .padding(8)
-        .frame(width: 280)
+        .mkWidth(280)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: 10)

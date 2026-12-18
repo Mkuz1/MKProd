@@ -16,13 +16,15 @@ private enum CreateRequest: Identifiable {
 
 struct SidebarView: View {
     @Environment(Store.self) private var store
+    /// iPhone "More" tab passes its own selection so the list isn't pushed into a page on launch.
+    var selection: Binding<SidebarItem?>? = nil
     @State private var request: CreateRequest?
     @State private var editingSpace: Space?
     @State private var sprintList: TaskList?
 
     var body: some View {
         @Bindable var store = store
-        List(selection: $store.selection) {
+        List(selection: selection ?? $store.selection) {
             Section {
                 if store.cloud.isSignedIn {
                     WorkspaceSwitcher()
@@ -144,7 +146,7 @@ struct SidebarView: View {
                 Spacer()
                 UpdateButton()
                 CloudStatusBadge()
-                SettingsLink { Image(systemName: "gearshape") }.buttonStyle(.plain)
+                SettingsButton { Image(systemName: "gearshape") }.buttonStyle(.plain)
             }
             .padding(10)
             .background(.bar)
@@ -288,7 +290,7 @@ struct WorkspaceSwitcher: View {
                 if store.cloud.workspaces.isEmpty { Text("None yet") }
             }
             Section {
-                SettingsLink { Text("Create or join a workspace…") }
+                SettingsButton { Text("Create or join a workspace…") }
             }
         } label: {
             HStack {
