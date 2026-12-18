@@ -30,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -189,12 +190,14 @@ fun WorkspacePicker(cloud: Cloud) {
             )
         }
         HorizontalDivider()
+        Text("Join a team", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         OutlinedTextField(invite, { invite = it }, label = { Text("Invite code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button({ busy = true; scope.launch { try { cloud.acceptInvite(invite); invite = "" } catch (e: Exception) { error = e.message }; busy = false } },
             Modifier.fillMaxWidth(), enabled = invite.isNotBlank() && !busy) { Text("Join with invite code") }
+        Text("Or start a new workspace", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
         OutlinedTextField(newName, { newName = it }, label = { Text("New workspace name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        TextButton({ busy = true; scope.launch { try { cloud.createWorkspace(newName.trim()) } catch (e: Exception) { error = e.message }; busy = false } },
-            enabled = newName.isNotBlank() && !busy) { Text("Create workspace") }
+        OutlinedButton({ busy = true; scope.launch { try { cloud.createWorkspace(newName.trim()) } catch (e: Exception) { error = e.message }; busy = false } },
+            Modifier.fillMaxWidth(), enabled = newName.isNotBlank() && !busy) { Text("Create workspace") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(4.dp))
         TextButton({ cloud.signOut() }) { Text("Sign out (${cloud.session?.email})") }

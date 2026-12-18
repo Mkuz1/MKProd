@@ -57,7 +57,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true   // Robolectric screenshots
+    }
 }
 
 dependencies {
@@ -76,4 +79,24 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    // Screenshots on the JVM (no emulator): gradle :app:testDebugUnitTest -Pscreenshots
+    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.46.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.46.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Screenshot tests render every main screen on phone and tablet; they are slow, so they run only
+// when asked: gradle :app:testDebugUnitTest -Pscreenshots [-PshotsDir=/path] --tests '*Screenshots*'
+tasks.withType<Test>().configureEach {
+    if (project.hasProperty("screenshots")) {
+        systemProperty("roborazzi.test.record", "true")
+        systemProperty("mkprod.shots", (project.findProperty("shotsDir") as String?) ?: layout.buildDirectory.dir("screenshots").get().asFile.path)
+        maxHeapSize = "3g"
+        // Robolectric downloads its Android jars itself; -ProbolectricRepo=<maven url> picks a mirror.
+        (project.findProperty("robolectricRepo") as String?)?.let { systemProperty("robolectric.dependency.repo.url", it) }
+    } else {
+        exclude("**/screenshots/**")
+    }
 }

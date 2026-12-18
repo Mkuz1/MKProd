@@ -84,21 +84,23 @@ class Nav(private val stacks: Map<Tab, SnapshotStateList<Dest>>, tab: Tab) {
 }
 
 @Composable
-fun MKProdApp(cloud: Cloud, work: Work) {
+fun MKProdApp(cloud: Cloud, work: Work, startTab: Tab = Tab.Home, startStack: List<Dest> = emptyList()) {
     when {
         !cloud.isSignedIn -> SignInScreen(cloud)
         cloud.needsEmailVerification -> VerifyEmailScreen(cloud)
         cloud.workspaceId == null -> WorkspacePicker(cloud)
-        else -> Workspace(cloud, work)
+        else -> Workspace(cloud, work, startTab, startStack)
     }
     RecoveryCodeDialog(cloud)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Workspace(cloud: Cloud, work: Work) {
-    var savedTab by rememberSaveable { mutableStateOf(Tab.Home.name) }
-    val nav = remember { Nav(Tab.entries.associateWith { mutableStateListOf(it.root) }, Tab.valueOf(savedTab)) }
+private fun Workspace(cloud: Cloud, work: Work, startTab: Tab, startStack: List<Dest>) {
+    var savedTab by rememberSaveable { mutableStateOf(startTab.name) }
+    val nav = remember {
+        Nav(Tab.entries.associateWith { t -> mutableStateListOf(t.root).also { if (t == startTab) it.addAll(startStack) } }, Tab.valueOf(savedTab))
+    }
     savedTab = nav.tab.name
     BackHandler(enabled = nav.stack.size > 1 || nav.tab != Tab.Home) { if (!nav.pop()) nav.tab = Tab.Home }
     val wide = LocalConfiguration.current.screenWidthDp >= 600

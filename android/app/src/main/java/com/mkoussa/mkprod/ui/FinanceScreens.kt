@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -15,7 +16,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -59,10 +60,11 @@ fun OrderRow(o: JSONObject, work: Work, onOpen: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("#${o.optInt("number")} · ${o.str("title")}", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(listOf(o.str("supplier"), work.entity(o.str("entityId"))?.str("name") ?: "", work.memberName(o.str("requestedBy"))).filter { it.isNotEmpty() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.padding(2.dp))
                 Pill(o.str("status"), statusColor(o.str("status")))
             }
+            Spacer(Modifier.width(12.dp))
             Text(work.money(work.amount(o), o.str("currency").ifEmpty { work.currency }), fontWeight = FontWeight.SemiBold)
         }
     }
@@ -75,9 +77,14 @@ fun FinanceScreen(nav: Nav, cloud: Cloud, work: Work) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val approvals = work.approvals()
     Column {
-        PrimaryTabRow(selectedTabIndex = tab) {
-            listOf("Approvals${if (approvals.isNotEmpty()) " (${approvals.size})" else ""}", "Orders", "Budgets", "Contracts").forEachIndexed { i, t ->
-                Tab(tab == i, { tab = i }, text = { Text(t, maxLines = 1) })
+        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+            listOf("Approvals", "Orders", "Budgets", "Contracts").forEachIndexed { i, t ->
+                Tab(tab == i, { tab = i }, text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(t, maxLines = 1, softWrap = false)
+                        if (i == 0 && approvals.isNotEmpty()) { Spacer(Modifier.width(4.dp)); Badge { Text("${approvals.size}") } }
+                    }
+                })
             }
         }
         when (tab) {
@@ -144,6 +151,7 @@ private fun ContractRow(c: JSONObject, work: Work, onOpen: () -> Unit) {
                     else -> Pill("Ends ${Work.shortDate(end)}", Color(0xFF10B981))
                 }
             }
+            Spacer(Modifier.width(12.dp))
             Text(work.money(c.num("value")), fontWeight = FontWeight.SemiBold)
         }
     }

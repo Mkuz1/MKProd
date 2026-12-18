@@ -65,7 +65,7 @@ import org.json.JSONObject
 val priorityColors = listOf(androidx.compose.ui.graphics.Color.Gray, androidx.compose.ui.graphics.Color(0xFF8A8F98), androidx.compose.ui.graphics.Color(0xFF3B82F6), androidx.compose.ui.graphics.Color(0xFFF59E0B), androidx.compose.ui.graphics.Color(0xFFEF4444))
 
 @Composable
-fun TaskRow(t: JSONObject, work: Work, showList: Boolean = false, onOpen: () -> Unit) {
+fun TaskRow(t: JSONObject, work: Work, showList: Boolean = false, showStatus: Boolean = true, onOpen: () -> Unit) {
     val closed = work.isClosed(t)
     val st = work.status(t)
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
@@ -74,11 +74,11 @@ fun TaskRow(t: JSONObject, work: Work, showList: Boolean = false, onOpen: () -> 
                 Icon(if (closed) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, if (closed) "Reopen" else "Complete",
                     tint = if (closed) parseColor("#3DBE7A") else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(t.str("title"), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium,
                     textDecoration = if (closed) TextDecoration.LineThrough else null)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    st?.let { Pill(it.str("name"), parseColor(it.str("colorHex"))) }
+                    if (showStatus) st?.let { Pill(it.str("name"), parseColor(it.str("colorHex"))) }
                     t.date("dueDate")?.let {
                         Text(Work.shortDate(it), style = MaterialTheme.typography.labelSmall,
                             color = if (work.isOverdue(t)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -161,7 +161,7 @@ fun TaskListScreen(id: String, nav: Nav, cloud: Cloud, work: Work) {
                 .toSortedMap(compareBy { sid -> statuses.indexOfFirst { it.str("id") == sid }.let { if (it < 0) 99 else it } })
                 .forEach { (sid, ts) ->
                     header("${statuses.firstOrNull { it.str("id") == sid }?.str("name") ?: "Other"} · ${ts.size}")
-                    ts.forEach { t -> item(key = t.str("id")) { TaskRow(t, work) { nav.push(Dest.Task(t.str("id"))) } } }
+                    ts.forEach { t -> item(key = t.str("id")) { TaskRow(t, work, showStatus = false) { nav.push(Dest.Task(t.str("id"))) } } }
                 }
             item("spacer") { Spacer(Modifier.padding(36.dp)) }
         }

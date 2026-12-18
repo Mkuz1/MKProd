@@ -15,7 +15,23 @@ import javax.crypto.spec.GCMParameterSpec
  * phone has it) and never leaves it. Holds the session token, the private key, workspace keys
  * and the offline copy of each workspace. Excluded from backups (allowBackup=false).
  */
-class Vault(context: Context) {
+/** Encrypted key-value files: [Vault] on a device, [MemoryStore] for previews and tests. */
+interface SecureStore {
+    fun put(name: String, data: ByteArray)
+    fun get(name: String): ByteArray?
+    fun delete(name: String)
+    fun deleteAll()
+}
+
+class MemoryStore : SecureStore {
+    private val m = HashMap<String, ByteArray>()
+    override fun put(name: String, data: ByteArray) { m[name] = data }
+    override fun get(name: String) = m[name]
+    override fun delete(name: String) { m.remove(name) }
+    override fun deleteAll() = m.clear()
+}
+
+class Vault(context: Context) : SecureStore {
     private val dir = File(context.filesDir, "vault").apply { mkdirs() }
     private val alias = "mkprod.vault"
 
@@ -34,7 +50,7 @@ class Vault(context: Context) {
     }
 
     @Synchronized
-    fun put(name: String, data: ByteArray) {
+    override fun put(name: String, data: ByteArray) {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key())
         val out = c.iv + c.doFinal(data)
@@ -44,7 +60,7 @@ class Vault(context: Context) {
     }
 
     @Synchronized
-    fun get(name: String): ByteArray? {
+    override fun get(name: String): ByteArray? {
         val f = File(dir, "$name.bin")
         if (!f.exists()) return null
         return try {
@@ -58,8 +74,8 @@ class Vault(context: Context) {
     }
 
     @Synchronized
-    fun delete(name: String) { File(dir, "$name.bin").delete() }
+    override fun delete(name: String) { File(dir, "$name.bin").delete() }
 
     @Synchronized
-    fun deleteAll() { dir.listFiles()?.forEach { it.delete() } }
+    override fun deleteAll() { dir.listFiles()?.forEach { it.delete() } }
 }

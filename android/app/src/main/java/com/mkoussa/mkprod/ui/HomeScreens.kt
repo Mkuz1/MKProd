@@ -3,6 +3,9 @@ package com.mkoussa.mkprod.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,10 +47,10 @@ import java.util.Date
 
 @Composable
 private fun Stat(label: String, value: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    Card(modifier.clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f))) {
-        Column(Modifier.padding(14.dp)) {
+    Card(modifier.fillMaxHeight().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f))) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = color)
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -65,10 +68,10 @@ fun HomeScreen(nav: Nav, cloud: Cloud, work: Work) {
             Text("Hello, ${name.substringBefore(" ")}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         }
         item("stats") {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Stat("My open tasks", "$mine", Brand, Modifier.weight(1f)) { nav.select(Tab.Tasks) }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Stat("My tasks", "$mine", Brand, Modifier.weight(1f)) { nav.select(Tab.Tasks) }
                 Stat("Overdue", "$overdue", Color(0xFFEF4444), Modifier.weight(1f)) {}
-                Stat("To approve", "${approvals.size}", Color(0xFFF59E0B), Modifier.weight(1f)) { nav.select(Tab.Finance) }
+                Stat("Approve", "${approvals.size}", Color(0xFFF59E0B), Modifier.weight(1f)) { nav.select(Tab.Finance) }
                 Stat("Unread", "${work.unreadCount()}", Color(0xFF3B82F6), Modifier.weight(1f)) { nav.select(Tab.Inbox) }
             }
         }

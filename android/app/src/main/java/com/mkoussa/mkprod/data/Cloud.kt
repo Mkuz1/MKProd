@@ -40,7 +40,7 @@ class MfaRequired : Exception("Enter the 6-digit code from your authenticator ap
  * reminders, private views) with the person's own key. Objects are kept as raw JSON, so fields
  * this app doesn't show survive edits untouched.
  */
-class Cloud(private val vault: Vault, userAgent: String) {
+class Cloud(private val vault: SecureStore, userAgent: String) {
     val api = Api(userAgent = userAgent)
     private val scope = CoroutineScope(Dispatchers.Main)
     private val mutex = Mutex()
@@ -88,6 +88,27 @@ class Cloud(private val vault: Vault, userAgent: String) {
                 workspaceId?.let { loadWorkspace(it) }
             } catch (_: Exception) { vault.delete("session") }
         }
+    }
+
+    /** Set by [loadOffline]: no request leaves the app. */
+    private var offline = false
+
+    /**
+     * Loads a signed-in session and a workspace from memory, without the network (screenshots, previews).
+     * Nothing syncs: [start] is never called and [put] is not used.
+     */
+    fun loadOffline(session: Session, ws: WorkspaceRef, members: List<TeamMember>, data: Map<String, List<JSONObject>>, others: List<WorkspaceRef> = listOf(ws), open: Boolean = true) {
+        offline = true
+        this.session = session
+        keyPair = E2E.KeyPair(com.mkoussa.mkprod.crypto.P256.newPrivateKey())
+        workspaces = others
+        if (open) {
+            workspaceId = ws.id; workspaceName = ws.name; role = ws.role
+            team = members
+            data.forEach { (kind, list) -> records[kind] = LinkedHashMap(list.associateBy { it.getString("id").uppercase(Locale.ROOT) }) }
+            status = SyncStatus.Synced(System.currentTimeMillis())
+        }
+        revision++
     }
 
     // MARK: - Records
@@ -237,7 +258,7 @@ class Cloud(private val vault: Vault, userAgent: String) {
         vault.put("session", o.toString().toByteArray())
     }
 
-    suspend fun refreshWorkspaces() { applyWorkspaceList(api.call("GET", "/api/me")) }
+    suspend fun refreshWorkspaces() { if (offline) return; applyWorkspaceList(api.call("GET", "/api/me")) }
 
     private fun applyWorkspaceList(me: JSONObject) {
         workspaces = me.objects("workspaces").map { WorkspaceRef(it.getString("id").uppercase(Locale.ROOT), it.str("name").ifEmpty { "Workspace" }, it.str("role").ifEmpty { "member" }) }
@@ -335,7 +356,7 @@ class Cloud(private val vault: Vault, userAgent: String) {
     private val wsPath get() = "/api/workspaces/$workspaceId"
 
     suspend fun sync() {
-        if (workspaceId == null || !isSignedIn) return
+        if (offline || workspaceId == null || !isSignedIn) return
         if (mutex.isLocked) return
         mutex.withLock {
             val ws = workspaceId ?: return
