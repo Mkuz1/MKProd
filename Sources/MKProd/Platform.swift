@@ -238,10 +238,6 @@ extension PrimitiveButtonStyle where Self == BorderlessButtonStyle {
     static var link: BorderlessButtonStyle { .borderless }
 }
 
-extension MenuStyle where Self == ButtonMenuStyle {
-    static var borderlessButton: ButtonMenuStyle { .button }
-}
-
 struct CheckboxToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
