@@ -105,7 +105,7 @@ jobs:
         with:
           name: winstore
           path: out
-          retention-days: 14
+          retention-days: 7
 
   submit:
     needs: msix
