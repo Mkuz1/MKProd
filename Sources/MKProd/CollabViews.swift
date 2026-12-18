@@ -1,5 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
+#if canImport(AppKit)
 import AppKit
+#endif
 
 // MARK: - Docs
 
@@ -92,8 +95,7 @@ struct DocEditorView: View {
                             Button(doc.favorite ? "Unfavorite" : "Favorite") { store.data.docs[i].favorite.toggle() }
                             Button("Pin to sidebar") { store.toggleFavorite(docId) }
                             Button("Copy as Markdown") {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(doc.body, forType: .string)
+                                                                Platform.copy(doc.body)
                             }
                             Button("Export Markdown…") { export(doc) }
                             Button("Convert checkboxes to tasks") { convertToTasks(doc) }
@@ -191,9 +193,8 @@ struct DocEditorView: View {
     }
 
     private func export(_ doc: Doc) {
-        let p = NSSavePanel()
-        p.nameFieldStringValue = doc.title + ".md"
-        if p.runModal() == .OK, let url = p.url { try? doc.body.write(to: url, atomically: true, encoding: .utf8) }
+        let body = doc.body
+        Platform.save(name: doc.title + ".md", types: [.plainText]) { url in try body.write(to: url, atomically: true, encoding: .utf8) }
     }
 
     private func convertToTasks(_ doc: Doc) {

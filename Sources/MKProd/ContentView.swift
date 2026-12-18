@@ -30,13 +30,17 @@ struct ContentView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { store.showCommandPalette = true } label: {
-                    HStack {
+                    if Platform.isPhone {
                         Image(systemName: "magnifyingglass")
-                        Text("Search tasks, docs, lists…").foregroundStyle(.secondary)
-                        Spacer()
-                        Text("⌘K").font(.caption).foregroundStyle(.tertiary)
+                    } else {
+                        HStack {
+                            Image(systemName: "magnifyingglass")
+                            Text("Search tasks, docs, lists…").foregroundStyle(.secondary)
+                            Spacer()
+                            Text("⌘K").font(.caption).foregroundStyle(.tertiary)
+                        }
+                        .frame(width: 300)
                     }
-                    .frame(width: 300)
                 }
             }
             ToolbarItem { TimerToolbarButton() }
@@ -48,6 +52,14 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $store.showCommandPalette) { CommandPalette() }
+        #if os(iOS)
+        .sheet(isPresented: $store.showSettings) {
+            NavigationStack {
+                SettingsView()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { store.showSettings = false } } }
+            }
+        }
+        #endif
         .onOpenURL { url in store.open(url) }
         .safeAreaInset(edge: .top, spacing: 0) {
             if store.cloud.isConnected && !store.cloud.canWrite {
@@ -147,10 +159,12 @@ struct OnboardingView: View {
                     .frame(maxHeight: 560)
             }
             .padding(20)
-            .frame(width: 620)
+            .frame(maxWidth: 620)
             .mkCard(radius: 20)
-            .padding(30)
+            .padding(Platform.isPhone ? 12 : 30)
         }
+        #if os(macOS)
         .frame(minWidth: 760, minHeight: 640)
+        #endif
     }
 }

@@ -1,5 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
+#if canImport(AppKit)
 import AppKit
+#endif
 
 // MARK: - Shared bits
 
@@ -159,10 +162,13 @@ struct DataMenu: View {
     }
 
     private func pick() {
-        let p = NSOpenPanel()
-        p.allowedContentTypes = [.commaSeparatedText, .plainText]
-        p.message = "Columns: \(columns)"
-        guard p.runModal() == .OK, let url = p.url else { return }
+        Platform.pick(types: [.commaSeparatedText, .plainText], message: "Columns: \(columns)") { urls in
+            guard let url = urls.first else { return }
+            load(url)
+        }
+    }
+
+    private func load(_ url: URL) {
         if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 10 * 1024 * 1024 { return }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
         importText(text)
@@ -170,9 +176,7 @@ struct DataMenu: View {
 }
 
 func saveText(_ text: String, name: String) {
-    let p = NSSavePanel()
-    p.nameFieldStringValue = name
-    if p.runModal() == .OK, let url = p.url { try? text.write(to: url, atomically: true, encoding: .utf8) }
+    Platform.save(name: name, types: [.plainText]) { url in try text.write(to: url, atomically: true, encoding: .utf8) }
 }
 
 // MARK: - Budgets

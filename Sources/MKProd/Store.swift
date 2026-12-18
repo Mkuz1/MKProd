@@ -27,6 +27,10 @@ final class Store {
     var selection: SidebarItem? = .home
     var openTaskId: UUID?
     var showCommandPalette = false
+    /// iPhone and iPad: the Settings sheet (the Mac has a Settings window).
+    var showSettings = false
+    /// Set while re-applying a close the person already confirmed.
+    @ObservationIgnored private var closeConfirmed = false
     var lastError: String?
 
     private var saveWork: DispatchWorkItem?
@@ -351,7 +355,16 @@ final class Store {
         let before = t
         change(&t)
         // Closing a task with open work asks first (not when an automation does it).
-        if automationDepth == 0, !isClosed(before), isClosed(t), !confirmClose(t) { return }
+        if automationDepth == 0, !closeConfirmed, !isClosed(before), isClosed(t) {
+            let target = t
+            let goAhead = confirmClose(t) { [weak self] in
+                guard let self else { return }
+                self.closeConfirmed = true
+                self.updateTask(id) { $0 = target }
+                self.closeConfirmed = false
+            }
+            if !goAhead { return }
+        }
         if t.statusId != before.statusId {
             if t.statusLog?.isEmpty ?? true { t.statusLog = [StatusChange(statusId: before.statusId, at: before.created)] }
             t.statusLog?.append(StatusChange(statusId: t.statusId, at: Date()))

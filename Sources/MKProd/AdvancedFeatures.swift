@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 import Charts
 
 // Computed features shared by the task views: formulas, progress, project health, resource capacity

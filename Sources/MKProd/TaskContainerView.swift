@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 
 enum ViewMode: String, CaseIterable, Identifiable {
     case list = "List", board = "Board", calendar = "Calendar", gantt = "Gantt", table = "Table", chart = "Chart", workload = "Workload", team = "Team", activity = "Activity", mindmap = "Mind Map", form = "Form"
@@ -433,12 +435,10 @@ struct TaskContextMenu: View {
         Button("Duplicate") { store.duplicateTask(task.id) }
         Button("Save as Template") { store.saveTemplate(from: task.id) }
         Button("Copy Link") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString("mkprod://task/\(task.id.uuidString)", forType: .string)
+                        Platform.copy("mkprod://task/\(task.id.uuidString)")
         }
         Button("Copy Title") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(task.title, forType: .string)
+                        Platform.copy(task.title)
         }
         Divider()
         Button("Archive") { store.updateTask(task.id) { $0.archived = true } }
@@ -641,7 +641,7 @@ struct TaskRow: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture {
-            if NSEvent.modifierFlags.contains(.command) || !selected.isEmpty { toggleSelected() } else { store.openTaskId = task.id }
+            if Platform.commandKeyDown || !selected.isEmpty { toggleSelected() } else { store.openTaskId = task.id }
         }
         .draggable(task.id.uuidString)
         .contextMenu { TaskContextMenu(task: task) }

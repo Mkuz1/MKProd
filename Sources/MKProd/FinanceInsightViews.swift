@@ -1,6 +1,9 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import Charts
+#if canImport(AppKit)
 import AppKit
+#endif
 
 private struct YearPoint: Identifiable {
     var id: String { "\(category)-\(year)" }
@@ -430,19 +433,20 @@ struct FinanceReportsView: View {
 
     @MainActor
     private func exportExecutivePDF() {
-        let p = NSSavePanel()
-        p.nameFieldStringValue = "executive-report.pdf"
-        guard p.runModal() == .OK, let url = p.url else { return }
         let renderer = ImageRenderer(content: ExecutiveReport().environment(store).frame(width: 800).padding(30).background(Color.white).environment(\.colorScheme, .light))
-        renderer.render { size, draw in
-            var box = CGRect(origin: .zero, size: size)
-            guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
-            ctx.beginPDFPage(nil)
-            draw(ctx)
-            ctx.endPDFPage()
-            ctx.closePDF()
+        Platform.save(name: "executive-report.pdf", types: [.pdf]) { url in
+            renderer.render { size, draw in
+                var box = CGRect(origin: .zero, size: size)
+                guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
+                ctx.beginPDFPage(nil)
+                draw(ctx)
+                ctx.endPDFPage()
+                ctx.closePDF()
+            }
+            #if os(macOS)
+            Platform.open(url)
+            #endif
         }
-        NSWorkspace.shared.open(url)
     }
 }
 

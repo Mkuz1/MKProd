@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
 
 struct CloudSettingsView: View {
     @Environment(Store.self) private var store
@@ -230,10 +232,11 @@ struct SecuritySection: View {
                 }
                 .disabled(current.isEmpty || next.count < 10 || busy)
                 Button("New recovery code…") {
-                    guard let pw = askPassword() else { return }
-                    act(nil) {
-                        let code = try await cloud.client.regenerateRecoveryCode(password: pw)
-                        showSecret("Your new recovery code", "Store it in a password manager or print it. It's shown only once; the previous code no longer works.", code)
+                    Platform.askPassword("Needed to unlock your keys and create a new recovery code. The previous code stops working.") { pw in
+                        act(nil) {
+                            let code = try await cloud.client.regenerateRecoveryCode(password: pw)
+                            showSecret("Your new recovery code", "Store it in a password manager or print it. It's shown only once; the previous code no longer works.", code)
+                        }
                     }
                 }
                 Button("Sign out other devices") { act("Signed out of all other devices.") { try await cloud.client.call("DELETE", "/api/auth/sessions") } }
@@ -358,7 +361,7 @@ struct TeamSection: View {
                         }
                         .buttonStyle(.link)
                         Button(role: .destructive) {
-                            if confirm("Remove \(m.name)?", "The workspace key is rotated so they can't read anything new.", ok: "Remove") {
+                            confirm("Remove \(m.name)?", "The workspace key is rotated so they can't read anything new.", ok: "Remove") {
                                 act { try await cloud.remove(m.id) }
                             }
                         } label: { Image(systemName: "person.badge.minus") }
@@ -398,7 +401,7 @@ struct TeamSection: View {
                     .disabled(!inviteEmail.contains("@") || busy)
                     if cloud.isEncrypted {
                         Button("Rotate key") {
-                            if confirm("Rotate the encryption key?", "A new key version is created and all data is re-encrypted.", ok: "Rotate") { act { try await cloud.rotateKey() } }
+                            confirm("Rotate the encryption key?", "A new key version is created and all data is re-encrypted.", ok: "Rotate") { act { try await cloud.rotateKey() } }
                         }
                     }
                 }
@@ -425,29 +428,7 @@ struct TeamSection: View {
 /// Shows a one-time secret (invite code, temporary password, recovery code) with a Copy button.
 @MainActor
 func showSecret(_ title: String, _ message: String, _ secret: String) {
-    let a = NSAlert()
-    a.messageText = title
-    a.informativeText = message + "\n\n" + secret
-    a.addButton(withTitle: "Copy & Close")
-    a.addButton(withTitle: "Close")
-    if a.runModal() == .alertFirstButtonReturn {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(secret, forType: .string)
-    }
-}
-
-/// Asks for the account password in a secure field.
-@MainActor
-func askPassword() -> String? {
-    let a = NSAlert()
-    a.messageText = "Enter your password"
-    a.informativeText = "Needed to unlock your keys and create a new recovery code. The previous code stops working."
-    let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-    a.accessoryView = field
-    a.addButton(withTitle: "Continue")
-    a.addButton(withTitle: "Cancel")
-    a.window.initialFirstResponder = field
-    return a.runModal() == .alertFirstButtonReturn && !field.stringValue.isEmpty ? field.stringValue : nil
+    Platform.showSecret(title, message, secret)
 }
 
 /// Compact cloud status for the sidebar footer: sync state plus who is online.
@@ -457,7 +438,7 @@ struct CloudStatusBadge: View {
     var body: some View {
         let cloud = store.cloud
         if cloud.isSignedIn && !cloud.isConnected {
-            SettingsLink {
+            SettingsButton {
                 Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange)
             }
             .buttonStyle(.plain)
@@ -494,15 +475,10 @@ struct ViewersBadge: View {
     }
 }
 
-/// A plain macOS confirmation alert; reliable inside the Settings window, unlike sheets/dialogs there.
+/// A confirmation alert; `then` runs only when the person confirms.
 @MainActor
-func confirm(_ title: String, _ message: String, ok: String) -> Bool {
-    let a = NSAlert()
-    a.messageText = title
-    a.informativeText = message
-    a.addButton(withTitle: ok)
-    a.addButton(withTitle: "Cancel")
-    return a.runModal() == .alertFirstButtonReturn
+func confirm(_ title: String, _ message: String, ok: String, then: @escaping () -> Void) {
+    Platform.confirm(title, message, ok: ok, then: then)
 }
 
 

@@ -144,7 +144,7 @@ struct SidebarView: View {
                 Spacer()
                 UpdateButton()
                 CloudStatusBadge()
-                SettingsLink { Image(systemName: "gearshape") }.buttonStyle(.plain)
+                SettingsButton { Image(systemName: "gearshape") }.buttonStyle(.plain)
             }
             .padding(10)
             .background(.bar)
@@ -288,7 +288,7 @@ struct WorkspaceSwitcher: View {
                 if store.cloud.workspaces.isEmpty { Text("None yet") }
             }
             Section {
-                SettingsLink { Text("Create or join a workspace…") }
+                SettingsButton { Text("Create or join a workspace…") }
             }
         } label: {
             HStack {

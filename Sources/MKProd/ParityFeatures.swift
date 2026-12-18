@@ -1,6 +1,10 @@
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#endif
+#if os(macOS)
 import Carbon
+#endif
 import Charts
 
 // MARK: - Trash & archive
@@ -227,6 +231,7 @@ struct BulkActionBar: View {
 
 // MARK: - Global quick add (⌃⌥Space) and menu bar
 
+#if os(macOS)
 enum GlobalHotKey {
     static var action: (() -> Void)?
     private static var ref: EventHotKeyRef?
@@ -265,6 +270,8 @@ final class QuickAddPanel {
         panel?.makeKeyAndOrderFront(nil)
     }
 }
+
+#endif
 
 struct QuickAddView: View {
     let close: () -> Void
@@ -315,6 +322,7 @@ struct QuickAddView: View {
     }
 }
 
+#if os(macOS)
 struct MenuBarContent: View {
     @Environment(Store.self) private var store
 
@@ -369,6 +377,7 @@ struct MenuBarContent: View {
         .frame(width: 320)
     }
 }
+#endif
 
 // MARK: - CSV task import
 
