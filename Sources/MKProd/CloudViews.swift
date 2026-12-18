@@ -242,6 +242,17 @@ struct SecuritySection: View {
                 Button("Sign out other devices") { act("Signed out of all other devices.") { try await cloud.client.call("DELETE", "/api/auth/sessions") } }
                 if busy { ProgressView().controlSize(.small) }
             }
+            Button("Delete my account…", role: .destructive) {
+                Platform.confirm("Delete your MK Prod account?", "Your profile, keys and sessions are removed permanently. Workspaces where you are the only member are deleted too. If you own a workspace with other members, transfer ownership or delete it first. This cannot be undone.", ok: "Delete account") {
+                    Platform.askPassword("Type your password to confirm.") { pw in
+                        act(nil) {
+                            try await cloud.client.deleteAccount(password: pw)
+                            cloud.disconnect()
+                        }
+                    }
+                }
+            }
+            .disabled(busy)
             if let note { Text(note).font(.callout).foregroundStyle(.secondary) }
         } header: { Text("Security") }
     }
