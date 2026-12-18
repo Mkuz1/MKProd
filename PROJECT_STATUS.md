@@ -19,6 +19,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-18: The design is now called **MK Glass** (its old name was another company's design term) in all text, site, store copy and comments (Mohamad's choice). Code identifiers unchanged; no change to how the app looks or works.
 - 2026-12-18: Removed the old `replica/` research notes about another work-management product from the repo. MK Prod's features (done and planned) now live in `docs/FEATURES.md`, in our own words.
 - 2026-12-18: **Website SEO** (mkprod.pages.dev): title 54 chars, description 156, sitemap lastmod dates.
 - 2026-12-17: **Live on the Microsoft Store** (Microsoft's "processed" email; store page checked, rated Teen there): https://apps.microsoft.com/detail/9N4H7T6R6NVT. mkprod.pages.dev gets a Microsoft Store tile before the Windows direct-download tile (kept); koussa.net Windows row gets a Microsoft Store button (MK-APPS PR).
