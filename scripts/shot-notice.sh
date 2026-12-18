@@ -6,12 +6,13 @@ for f in shots/*.jpg; do
   n=$(basename "$f" .jpg)
   base64 -i "$f" | tr -d '\n' | fold -w 65000 > "$f.b64"
   i=0
-  while IFS= read -r chunk; do
+  while IFS= read -r chunk <&3; do
+    sleep 2
     jq -n --arg name "shot $n $i" --arg sha "$GITHUB_SHA" --arg text "$chunk" \
       '{name:$name, head_sha:$sha, status:"completed", conclusion:"neutral", output:{title:$name, summary:"screenshot", text:$text}}' \
-      | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - >/dev/null && echo "posted $n $i"
+      | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - >/dev/null 2>>shots.log && echo "posted $n $i" | tee -a shots.log
     i=$((i+1))
-  done < "$f.b64"
+  done 3< "$f.b64"
 done
 [ -f shots.log ] && jq -n --arg sha "$GITHUB_SHA" --rawfile text shots.log \
   '{name:"shot log", head_sha:$sha, status:"completed", conclusion:"neutral", output:{title:"shot log", summary:"log", text:($text|.[-60000:])}}' \

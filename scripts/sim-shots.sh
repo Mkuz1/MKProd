@@ -11,13 +11,13 @@ for dev in iPhone iPad; do
   echo "$dev: $u"
   xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b >/dev/null
   xcrun simctl install "$u" "$app"
-  for s in onboarding home list task orders settings; do
+  for s in home list task orders settings onboarding; do
     if [ "$s" = onboarding ]; then xcrun simctl launch "$u" "$bid" >/dev/null; else xcrun simctl launch "$u" "$bid" -MKPreview "$s" >/dev/null; fi
     sleep 8
     echo "shot $dev $s"
     xcrun simctl io "$u" screenshot "shots/$dev-$s.png" >/dev/null 2>&1
     xcrun simctl terminate "$u" "$bid" >/dev/null 2>&1
-    sips -s format jpeg -s formatOptions 40 -Z 900 "shots/$dev-$s.png" --out "shots/$dev-$s.jpg" >/dev/null && rm "shots/$dev-$s.png"
+    sips -s format jpeg -s formatOptions 35 -Z 760 "shots/$dev-$s.png" --out "shots/$dev-$s.jpg" >/dev/null && rm "shots/$dev-$s.png"
   done
   xcrun simctl shutdown "$u"
 done
