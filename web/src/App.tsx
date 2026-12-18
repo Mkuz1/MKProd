@@ -21,6 +21,7 @@ import { AgentTasksPage } from './pages/AgentTasks';
 import { OfficePanel } from './pages/OfficePanel';
 import { TeamsDialogPanel } from './pages/TeamsDialog';
 import { useInstallPrompt } from './pwa';
+import { LineIcon } from './icons';
 import { askConfirm, askText } from './dialogs';
 
 const USER_KEY = 'mkprod.user';
@@ -162,25 +163,65 @@ function AuthScreen({ onSession }: { onSession: (s: Session) => void }) {
       }} />
     );
   }
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
+  const canSubmit = !busy && form.email.includes('@') && form.password.length >= (mode === 'in' ? 8 : 10) && (mode !== 'recover' || form.code.length >= 20);
   return (
     <div className="auth">
       <form className="card col" onSubmit={submit}>
-        <div className="row"><div className="logo">MK</div><div><h2>MK Prod</h2><div className="small muted">🔒 End-to-end encrypted workspace</div></div></div>
-        <div className="seg" style={{ alignSelf: 'flex-start' }}>
-          <button type="button" className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>Sign in</button>
-          <button type="button" className={mode === 'up' ? 'on' : ''} onClick={() => setMode('up')}>Create account</button>
+        <AuthHero subtitle={mode === 'recover' ? 'Reset your password with your recovery code.' : 'Projects, purchasing and budgets for your team.'} />
+        {mode !== 'recover' && (
+          <div className="seg" role="tablist">
+            <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'on' : ''} onClick={() => { setMode('in'); setError(''); }}>Sign in</button>
+            <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'on' : ''} onClick={() => { setMode('up'); setError(''); }}>Create account</button>
+          </div>
+        )}
+        <div className="fgroup">
+          {mode === 'up' && <FieldRow icon="person" placeholder="Your name" value={form.name} onChange={set('name')} autoComplete="name" />}
+          <FieldRow icon="mail" placeholder="Email" type="email" required value={form.email} onChange={set('email')} autoComplete="username" />
+          {mode === 'recover' && <FieldRow icon="key" placeholder="Recovery code" required value={form.code} onChange={set('code')} autoComplete="off" spellCheck={false} />}
+          <FieldRow icon="lock" placeholder={mode === 'in' ? 'Password' : mode === 'up' ? 'Password (10+ characters)' : 'New password (10+ characters)'} password required minLength={mode === 'in' ? 8 : 10} value={form.password} onChange={set('password')} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
         </div>
-        {mode === 'recover' && <p className="small">Enter your email, the recovery code you saved, and a new password.</p>}
-        {mode === 'up' && <label className="field">Your name<input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" /></label>}
-        <label className="field">Email<input className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="username" /></label>
-        {mode === 'recover' && <label className="field">Recovery code<input className="input" required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="XXXX-XXXX-…" autoComplete="off" spellCheck={false} /></label>}
-        <label className="field">{mode === 'recover' ? 'New password' : 'Password'}<input className="input" type="password" required minLength={mode === 'in' ? 8 : 10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} /></label>
-        {error && <div className="red small">{error}</div>}
-        <button className="btn primary" disabled={!!busy}>{busy || (mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Reset password')}</button>
-        {mode === 'in' && <button type="button" className="btn ghost sm" onClick={() => setMode('recover')}>Forgot password? Use your recovery code</button>}
-        {mode === 'recover' && <button type="button" className="btn ghost sm" onClick={() => setMode('in')}>Back to sign in</button>}
-        <p className="small muted">Your password never leaves this device; it's stretched here and used to unlock your encryption keys. No recovery code? A workspace admin can reset your password.</p>
+        {error && <div className="err">{error}</div>}
+        <button className="btn primary big" disabled={!canSubmit}>{busy || (mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Reset password')}</button>
+        {mode === 'in' && <button type="button" className="btn ghost link" onClick={() => { setMode('recover'); setError(''); }}>Forgot password?</button>}
+        {mode === 'recover' && <button type="button" className="btn ghost link" onClick={() => { setMode('in'); setError(''); }}>‹ Back to sign in</button>}
+        <div className="foot">
+          <span>🔒 End-to-end encrypted in this browser</span>
+          <span>Your password never leaves this device. No recovery code? A workspace admin can reset your password.</span>
+        </div>
       </form>
+    </div>
+  );
+}
+
+/** App mark, name and one line, centred above the signed-out screens (same as the apps). */
+function AuthHero({ subtitle }: { subtitle: string }) {
+  return (
+    <div className="auth-hero">
+      <div className="logo" aria-hidden>MK</div>
+      <h1>MK Prod</h1>
+      <p>{subtitle}</p>
+    </div>
+  );
+}
+
+/** One row of a grouped field card: icon, borderless input, show/hide for passwords. */
+function FieldRow({ icon, password, ...input }: { icon: string; password?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  return (
+    <label className="frow">
+      <span className="ic" aria-hidden><LineIcon name={icon} /></span>
+      <input {...input} type={password ? (show ? 'text' : 'password') : input.type} aria-label={input.placeholder} />
+      {password && <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? 'Hide' : 'Show'}</button>}
+    </label>
+  );
+}
+
+function StepHead({ icon, title, detail }: { icon: string; title: string; detail: React.ReactNode }) {
+  return (
+    <div className="step-head">
+      <div className="ic" aria-hidden><LineIcon name={icon} /></div>
+      <div className="col" style={{ gap: 3 }}><h2>{title}</h2><div className="small muted">{detail}</div></div>
     </div>
   );
 }
@@ -197,12 +238,12 @@ function MfaScreen({ onCode, onCancel }: { onCode: (code: string) => Promise<voi
   return (
     <div className="auth">
       <form className="card col" onSubmit={submit}>
-        <h2>🔐 Two-factor sign-in</h2>
-        <p className="small muted">Enter the 6-digit code from your authenticator app, or one of your backup codes.</p>
-        <input className="input" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="123 456" autoComplete="one-time-code" inputMode="numeric" style={{ fontSize: 22, textAlign: 'center', letterSpacing: 3 }} />
-        {error && <div className="red small">{error}</div>}
-        <button className="btn primary" disabled={busy || code.replace(/\W/g, '').length < 6}>{busy ? 'Checking…' : 'Continue'}</button>
-        <button type="button" className="btn ghost sm" onClick={onCancel}>Back</button>
+        <AuthHero subtitle="One more step to keep your account safe." />
+        <StepHead icon="lock" title="Two-factor sign-in" detail="Enter the 6-digit code from your authenticator app, or one of your backup codes." />
+        <div className="fgroup"><FieldRow icon="hash" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code" autoComplete="one-time-code" inputMode="numeric" /></div>
+        {error && <div className="err">{error}</div>}
+        <button className="btn primary big" disabled={busy || code.replace(/\W/g, '').length < 6}>{busy ? 'Checking…' : 'Continue'}</button>
+        <button type="button" className="btn ghost link" onClick={onCancel}>‹ Back</button>
       </form>
     </div>
   );
@@ -226,13 +267,13 @@ export function VerifyEmailScreen({ email, onDone, onSignOut }: { email: string;
   return (
     <div className="auth">
       <form className="card col" onSubmit={submit}>
-        <h2>✉️ Confirm your email</h2>
-        <p className="small muted">We sent a 6-digit code to <strong>{email}</strong>. Enter it below. Check your spam folder if it hasn't arrived after a minute.</p>
-        <input className="input" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" inputMode="numeric" autoComplete="one-time-code" style={{ fontSize: 22, textAlign: 'center', letterSpacing: 3 }} />
-        {error && <div className="red small">{error}</div>}
+        <AuthHero subtitle="Confirm your email to start working with your team." />
+        <StepHead icon="mail" title="Check your inbox" detail={<>We sent a 6-digit code to <strong>{email}</strong>. Check your spam folder if it hasn't arrived after a minute.</>} />
+        <div className="fgroup"><FieldRow icon="hash" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code" /></div>
+        {error && <div className="err">{error}</div>}
         {info && <div className="green small">{info}</div>}
-        <button className="btn primary" disabled={busy || code.replace(/\D/g, '').length !== 6}>{busy ? 'Checking…' : 'Confirm'}</button>
-        <div className="row"><button type="button" className="btn ghost sm" onClick={resend}>Send a new code</button><span className="grow" /><button type="button" className="btn ghost sm" onClick={onSignOut}>Sign out</button></div>
+        <button className="btn primary big" disabled={busy || code.replace(/\D/g, '').length !== 6}>{busy ? 'Checking…' : 'Confirm'}</button>
+        <div className="row"><button type="button" className="btn ghost sm" onClick={resend}>Send a new code</button><span className="grow" /><button type="button" className="btn ghost sm danger" onClick={onSignOut}>Sign out</button></div>
       </form>
     </div>
   );
@@ -243,15 +284,15 @@ function RecoveryCodeScreen({ code, onDone }: { code: string; onDone: () => void
   return (
     <div className="auth">
       <div className="card col">
-        <h2>🔑 Save your recovery code</h2>
+        <StepHead icon="key" title="Save your recovery code" detail="Shown only once." />
         <p className="small">Your data is end-to-end encrypted. If you forget your password, this code is the only way to get back in without losing access. Store it in a password manager or print it. It is shown <strong>only once</strong>.</p>
-        <div className="mono" style={{ fontSize: 18, fontWeight: 700, padding: 12, borderRadius: 8, background: 'var(--hover)', textAlign: 'center', userSelect: 'all', wordBreak: 'break-all' }}>{code}</div>
+        <div className="mono" style={{ fontSize: 18, fontWeight: 700, padding: 16, borderRadius: 16, background: 'var(--panel)', textAlign: 'center', userSelect: 'all', wordBreak: 'break-all' }}>{code}</div>
         <div className="row">
           <button className="btn" onClick={() => navigator.clipboard?.writeText(code)}>Copy</button>
           <button className="btn" onClick={() => window.print()}>Print</button>
         </div>
         <label className="row small"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /> I saved my recovery code somewhere safe</label>
-        <button className="btn primary" disabled={!saved} onClick={onDone}>Continue</button>
+        <button className="btn primary big" disabled={!saved} onClick={onDone}>Continue</button>
       </div>
     </div>
   );
@@ -299,14 +340,27 @@ function WorkspacePicker({ session, manual, onPick, onSignOut }: { session: Sess
   return (
     <div className="auth">
       <div className="card col">
-        <div className="row"><div className="logo">MK</div><h2 className="grow">Choose a workspace</h2><button className="btn ghost sm" onClick={onSignOut}>Sign out</button></div>
-        <div className="small muted">Signed in as {session.user.email}</div>
+        <AuthHero subtitle={list?.length === 0 ? "You're in. Create your first workspace or join your team." : 'Choose a workspace to open.'} />
+        <div className="row"><span className="small muted grow ellipsis">Signed in as <strong>{session.user.email}</strong></span><button className="btn ghost sm danger" onClick={onSignOut}>Sign out</button></div>
         {list === null && !error && <p className="muted">Loading…</p>}
-        {list?.map((w) => <button key={w.id} className="btn" style={{ justifyContent: 'space-between' }} onClick={() => onPick(w)}><span>{w.name}</span><span className="small muted">{w.locked ? '🔒 locked · ' : ''}{w.role}</span></button>)}
-        {list?.length === 0 && <p className="small muted">No workspaces yet. Create one, or enter the invite code an admin gave you.</p>}
-        <div className="row"><input className="input grow" placeholder="Invite code (XXXX-XXXX-XXXX)" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" /><button className="btn" disabled={code.replace(/\W/g, '').length < 12} onClick={join}>Join</button></div>
-        <div className="row"><input className="input grow" placeholder="New workspace name" value={name} onChange={(e) => setName(e.target.value)} /><button className="btn primary" onClick={create}>Create</button></div>
-        {error && <div className="red small">{error}</div>}
+        {!!list?.length && <>
+          <div className="label">Your workspaces</div>
+          <div className="fgroup">
+            {list.map((w) => (
+              <button key={w.id} className="ws-row" onClick={() => onPick(w)}>
+                <span className="logo" aria-hidden>{w.name.slice(0, 1).toUpperCase()}</span>
+                <span className="col" style={{ gap: 0 }}><strong>{w.name}</strong><span className="small muted">{w.locked ? '🔒 locked · ' : ''}{w.role[0].toUpperCase() + w.role.slice(1)}</span></span>
+                <span className="chev" aria-hidden>›</span>
+              </button>
+            ))}
+          </div>
+        </>}
+        <div className="label">{list?.length ? 'Or start a new one' : 'Start a workspace'}</div>
+        <div className="fgroup"><FieldRow icon="building" placeholder="Workspace name" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <button className={'btn big' + (list?.length ? '' : ' primary')} onClick={create}>Create workspace</button>
+        <div className="label">Have an invite code?</div>
+        <div className="row"><div className="fgroup grow"><FieldRow icon="ticket" placeholder="XXXX-XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" /></div><button className="btn" style={{ minHeight: 50, padding: '0 22px' }} disabled={code.replace(/\W/g, '').length < 12} onClick={join}>Join</button></div>
+        {error && <div className="err">{error}</div>}
       </div>
     </div>
   );
@@ -455,7 +509,7 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
   const install = useInstallPrompt();
   const nav = (r: string, icon: string, label: string, badge?: number, items?: { label: string; danger?: boolean; act: () => void }[]) => (
     <div className={`nav ${route === r || route.startsWith(r + '/') ? 'on' : ''}`} onClick={() => { go(r); setOpen(false); }} onContextMenu={items && engine.canWrite ? (e) => openMenu(e, items) : undefined}>
-      <span className="ic">{icon}</span><span className="ellipsis grow">{label}</span>{badge ? <span className="badge">{badge}</span> : null}
+      <span className="ic"><LineIcon name={icon} /></span><span className="ellipsis grow">{label}</span>{badge ? <span className="badge">{badge}</span> : null}
       {items && engine.canWrite && <button className="btn ghost sm more" title="More" onClick={(e) => openMenu(e, items)}>⋯</button>}
     </div>
   );
@@ -507,7 +561,7 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
               </div>
             )}
           </div>
-          <div className="nav" onClick={() => setSearch(true)}><span className="ic">🔍</span>Search<span className="small faint right">⌘K</span></div>
+          <div className="nav" onClick={() => setSearch(true)}><span className="ic"><LineIcon name="search" /></span>Search<span className="small faint right">⌘K</span></div>
           {nav('home', '🏠', 'Home')}
           {nav('inbox', '📥', 'Inbox', unread)}
           {nav('mine', '👤', 'My Tasks')}
@@ -557,7 +611,7 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
           {(!IN_STORE_APP || agentsOk) && <h4>Apps</h4>}
           {!IN_STORE_APP && nav('apps', '📲', 'Get the apps')}
           {agentsOk && nav('agents', '🤖', 'Agents')}
-          {install && <div className="nav install" onClick={() => install()} title="Adds MK Prod to your Start menu / Dock as its own window. No admin rights needed."><span className="ic">⬇</span>Install as an app</div>}
+          {install && <div className="nav install" onClick={() => install()} title="Adds MK Prod to your Start menu / Dock as its own window. No admin rights needed."><span className="ic"><LineIcon name="download" /></span>Install as an app</div>}
         </div>
         <div className="side-foot">
           <div className="grow" style={{ minWidth: 0 }}>
