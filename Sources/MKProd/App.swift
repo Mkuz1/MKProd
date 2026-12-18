@@ -30,6 +30,7 @@ struct MKProdApp: App {
             ContentView()
                 .environment(store)
                 .frame(minWidth: 1000, minHeight: 640)
+                .tint(Color.mkAccent)
                 .onAppear {
                     store.requestNotificationPermission()
                     GlobalHotKey.action = { [store] in QuickAddPanel.show(store: store) }

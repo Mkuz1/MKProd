@@ -134,12 +134,12 @@ private fun Workspace(cloud: Cloud, work: Work, startTab: Tab, startStack: List<
     @Composable
     fun badge(t: Tab) {
         val n = when (t) { Tab.Inbox -> unread; Tab.Finance -> approvals; else -> 0 }
-        BadgedBox(badge = { if (n > 0) Badge(containerColor = BrandPink) { Text("$n") } }) { Icon(t.icon, t.label) }
+        BadgedBox(badge = { if (n > 0) Badge(containerColor = Color(0xFFFF3B30), contentColor = Color.White) { Text("$n") } }) { Icon(t.icon, t.label) }
     }
 
     val haptic = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize()) {
-        AuroraBackground()
+        AppBackground()
         Row(Modifier.fillMaxSize()) {
             if (wide) {
                 NavigationRail(header = { Logo(40) }, containerColor = Color.Transparent, modifier = Modifier.padding(8.dp).glass(RoundedCornerShape(28.dp))) {
@@ -160,7 +160,7 @@ private fun Workspace(cloud: Cloud, work: Work, startTab: Tab, startStack: List<
                 bottomBar = {
                     if (!wide) GlassTabBar(Tab.entries.size, Tab.entries.indexOf(nav.tab), Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) { i, selected ->
                         val t = Tab.entries[i]
-                        val tint by animateColorAsState(if (selected) Brand else MaterialTheme.colorScheme.onSurfaceVariant, label = "tab")
+                        val tint by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, label = "tab")
                         Column(
                             Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(28.dp))
                                 .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {

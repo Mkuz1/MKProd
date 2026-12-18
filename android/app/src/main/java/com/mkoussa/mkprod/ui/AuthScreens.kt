@@ -99,21 +99,21 @@ import kotlinx.coroutines.launch
 fun Logo(size: Int = 56) {
     Box(
         Modifier.size(size.dp)
-            .shadow((size / 4).dp, RoundedCornerShape((size * 0.27).dp), ambientColor = Brand, spotColor = Brand)
+            .shadow((size / 6).dp, RoundedCornerShape((size * 0.27).dp), ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
             .clip(RoundedCornerShape((size * 0.27).dp))
-            .background(Brush.linearGradient(listOf(Brand, BrandPink))),
+            .background(Brush.verticalGradient(NavyGradient)),
         contentAlignment = Alignment.Center,
-    ) { Text("MK", color = Color.White, fontWeight = FontWeight.Black, fontSize = (size * 0.36).sp) }
+    ) { Text("MK", color = Color.White, fontWeight = FontWeight.Black, fontSize = (size * 0.35).sp) }
 }
 
-/** Shared frame for the signed-out screens: aurora background, hero, one glass card. */
+/** Shared frame for the signed-out screens: grouped background, hero, then the step content. */
 @Composable
-private fun AuthFrame(subtitle: String, chips: Boolean = false, footer: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+private fun AuthFrame(subtitle: String, footer: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
     val logoScale by animateFloatAsState(if (appeared) 1f else 0.7f, spring(dampingRatio = 0.55f, stiffness = 200f), label = "logo")
     Box(Modifier.fillMaxSize()) {
-        AuroraBackground()
+        AppBackground()
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 28.dp),
@@ -122,15 +122,13 @@ private fun AuthFrame(subtitle: String, chips: Boolean = false, footer: @Composa
             ) {
                 Box(Modifier.padding(top = 12.dp).scale(logoScale)) { Logo(76) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("MK Prod", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text("MK Prod", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
                 }
-                if (chips) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassChip("Tasks", Icons.Default.Checklist)
-                    GlassChip("Approvals", Icons.Default.Verified)
-                    GlassChip("Encrypted", Icons.Default.Lock)
-                }
-                GlassCard(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.85f, stiffness = 400f)), content = content)
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 6.dp).animateContentSize(spring(dampingRatio = 0.85f, stiffness = 400f)),
+                    verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
+                )
                 footer()
             }
         }
@@ -153,7 +151,7 @@ private fun ErrorNote(text: String?) {
 @Composable
 private fun StepHeader(icon: ImageVector, title: String, detail: String) {
     Row(verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Brand, BrandPink))), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White)
         }
         Spacer(Modifier.width(12.dp))
@@ -200,14 +198,15 @@ fun SignInScreen(cloud: Cloud) {
 
     AuthFrame(
         when (mode) {
-            Mode.SignIn, Mode.SignUp -> "Projects, purchasing and budgets for your team, end-to-end encrypted."
+            Mode.SignIn, Mode.SignUp -> "Projects, purchasing and budgets for your team."
             Mode.Recover -> "Reset your password with your recovery code."
             Mode.Mfa -> "One more step to keep your account safe."
         },
-        chips = mode == Mode.SignIn || mode == Mode.SignUp,
         footer = {
-            Text("No ads. No tracking. Your data is encrypted before it leaves this phone.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Lock, null, Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                Text(" End-to-end encrypted on this phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+            }
         },
     ) {
         AnimatedContent(
@@ -218,23 +217,30 @@ fun SignInScreen(cloud: Cloud) {
             },
             label = "mode",
         ) { m ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 when (m) {
                     Mode.SignIn, Mode.SignUp -> {
                         PillToggle(listOf("Sign in", "Create account"), if (m == Mode.SignIn) 0 else 1, { mode = if (it == 0) Mode.SignIn else Mode.SignUp; error = null })
-                        AnimatedVisibility(m == Mode.SignUp) { GlassField(name, { name = it }, "Your name", Icons.Default.Person) }
-                        GlassField(email, { email = it }, "Email", Icons.Default.Email, keyboardType = KeyboardType.Email)
-                        GlassField(password, { password = it }, if (m == Mode.SignUp) "Password (10+ characters)" else "Password", Icons.Default.Lock, password = true, onDone = ::submit)
+                        FieldGroup {
+                            AnimatedVisibility(m == Mode.SignUp) { Column { GlassField(name, { name = it }, "Your name", Icons.Default.Person); RowDivider() } }
+                            GlassField(email, { email = it }, "Email", Icons.Default.Email, keyboardType = KeyboardType.Email)
+                            RowDivider()
+                            GlassField(password, { password = it }, if (m == Mode.SignUp) "Password (10+ characters)" else "Password", Icons.Default.Lock, password = true, onDone = ::submit)
+                        }
                     }
                     Mode.Recover -> {
                         StepHeader(Icons.Default.Key, "Reset your password", "Use the recovery code you saved when you created your account.")
-                        GlassField(email, { email = it }, "Email", Icons.Default.Email, keyboardType = KeyboardType.Email)
-                        GlassField(code, { code = it }, "Recovery code", Icons.Default.Key)
-                        GlassField(password, { password = it }, "New password (10+ characters)", Icons.Default.Lock, password = true, onDone = ::submit)
+                        FieldGroup {
+                            GlassField(email, { email = it }, "Email", Icons.Default.Email, keyboardType = KeyboardType.Email)
+                            RowDivider()
+                            GlassField(code, { code = it }, "Recovery code", Icons.Default.Key)
+                            RowDivider()
+                            GlassField(password, { password = it }, "New password (10+ characters)", Icons.Default.Lock, password = true, onDone = ::submit)
+                        }
                     }
                     Mode.Mfa -> {
                         StepHeader(Icons.Default.Security, "Two-step verification", "Enter the 6-digit code from your authenticator app, or a backup code.")
-                        GlassField(code, { code = it }, "Code", Icons.Default.Pin, keyboardType = KeyboardType.Number, onDone = ::submit)
+                        FieldGroup { GlassField(code, { code = it }, "Code", Icons.Default.Pin, keyboardType = KeyboardType.Number, onDone = ::submit) }
                     }
                 }
             }
@@ -247,15 +253,9 @@ fun SignInScreen(cloud: Cloud) {
         AnimatedVisibility(busy && mode != Mode.Mfa) {
             Text("Securing your keys… this takes a few seconds.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             when (mode) {
-                Mode.SignIn -> {
-                    TextButton({ mode = Mode.Recover; error = null }) { Text("Forgot password?", fontWeight = FontWeight.SemiBold) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Shield, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(" Stays on this phone", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                Mode.SignIn -> TextButton({ mode = Mode.Recover; error = null }) { Text("Forgot password?", fontWeight = FontWeight.Medium) }
                 Mode.SignUp -> {}
                 else -> TextButton({ mode = Mode.SignIn; error = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(16.dp)); Text(" Back to sign in", fontWeight = FontWeight.SemiBold) }
             }
@@ -271,7 +271,7 @@ fun VerifyEmailScreen(cloud: Cloud) {
     val scope = rememberCoroutineScope()
     AuthFrame("Confirm your email to start working with your team.") {
         StepHeader(Icons.Default.MarkEmailUnread, "Check your inbox", "We sent a 6-digit code to ${cloud.session?.email}.")
-        GlassField(code, { code = it }, "6-digit code", Icons.Default.Pin, keyboardType = KeyboardType.Number)
+        FieldGroup { GlassField(code, { code = it }, "6-digit code", Icons.Default.Pin, keyboardType = KeyboardType.Number) }
         ErrorNote(msg)
         PillButton("Confirm email", { busy = true; scope.launch { try { cloud.verifyEmail(code.trim()) } catch (e: Exception) { msg = e.message }; busy = false } },
             enabled = code.trim().length >= 6, busy = busy)
@@ -302,16 +302,17 @@ fun WorkspacePicker(cloud: Cloud) {
         }
         if (cloud.workspaces.isNotEmpty()) {
             SectionLabel("Your workspaces")
-            cloud.workspaces.forEach { ws ->
+            FieldGroup { cloud.workspaces.forEachIndexed { i, ws ->
+                if (i > 0) RowDivider(66.dp)
                 val source = remember { MutableInteractionSource() }
                 val pressed by source.collectIsPressedAsState()
                 val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "row")
                 Row(
-                    Modifier.fillMaxWidth().scale(scale).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                        .clickable(source, indication = null) { cloud.open(ws) }.padding(12.dp),
+                    Modifier.fillMaxWidth().scale(scale)
+                        .clickable(source, indication = null) { cloud.open(ws) }.padding(horizontal = 16.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(Brush.linearGradient(listOf(Brand, BrandPink))), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(NavyGradient)), contentAlignment = Alignment.Center) {
                         Text(ws.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -320,15 +321,15 @@ fun WorkspacePicker(cloud: Cloud) {
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
+            } }
         }
         SectionLabel(if (cloud.workspaces.isEmpty()) "Start a workspace" else "Or start a new one")
-        GlassField(newName, { newName = it }, "Workspace name", Icons.Default.Business)
+        FieldGroup { GlassField(newName, { newName = it }, "Workspace name", Icons.Default.Business) }
         PillButton("Create workspace", { busy = true; scope.launch { try { cloud.createWorkspace(newName.trim().ifEmpty { "My workspace" }) } catch (e: Exception) { error = e.message }; busy = false } },
             enabled = !busy, busy = busy, prominent = cloud.workspaces.isEmpty())
         SectionLabel("Have an invite code?")
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlassField(invite, { invite = it }, "XXXX-XXXX-XXXX", Icons.Default.ConfirmationNumber, Modifier.weight(1f))
+            FieldGroup(Modifier.weight(1f)) { GlassField(invite, { invite = it }, "XXXX-XXXX-XXXX", Icons.Default.ConfirmationNumber) }
             Spacer(Modifier.width(10.dp))
             PillButton("Join", { busy = true; scope.launch { try { cloud.acceptInvite(invite); invite = "" } catch (e: Exception) { error = e.message }; busy = false } },
                 Modifier.width(96.dp), enabled = invite.isNotBlank() && !busy, prominent = false)

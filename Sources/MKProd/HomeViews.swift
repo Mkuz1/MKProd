@@ -13,7 +13,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(greeting + ", " + (store.me.name.split(separator: " ").first.map(String.init) ?? "")).font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text(greeting + ", " + (store.me.name.split(separator: " ").first.map(String.init) ?? "")).font(.largeTitle.bold())
                     Text(Date().formatted(date: .complete, time: .omitted)).foregroundStyle(.secondary)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: Platform.isPhone ? 2 : 4), spacing: 12) {
@@ -54,12 +54,11 @@ struct HomeView: View {
         Button { store.selection = .myTasks } label: {
             VStack(alignment: .leading, spacing: 10) {
                 Image(systemName: icon)
-                    .font(.headline)
-                    .foregroundStyle(c)
-                    .frame(width: 34, height: 34)
-                    .background(c.opacity(0.15), in: Circle())
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.mkAccent)
+                    .frame(height: 24)
                 Text("\(n)")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold))
                     .contentTransition(.numericText())
                     .foregroundStyle(.primary)
                 Text(title).font(.footnote.weight(.medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
@@ -69,7 +68,7 @@ struct HomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MKPressStyle())
-        .mkCard(radius: 22, tint: c.opacity(0.10), interactive: true)
+        .mkCard(radius: 22)
     }
 
     private func card<C: View>(_ title: String, icon: String, @ViewBuilder _ content: () -> C) -> some View {

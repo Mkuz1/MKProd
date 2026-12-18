@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -62,11 +63,11 @@ private fun Stat(label: String, value: String, color: Color, icon: ImageVector, 
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "stat")
     Column(
-        modifier.fillMaxHeight().scale(scale).glass(RoundedCornerShape(22.dp), elevation = 6.dp).clickable(source, indication = null, onClick = onClick)
+        modifier.fillMaxHeight().scale(scale).card(RoundedCornerShape(22.dp)).clickable(source, indication = null, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconBubble(icon, color, 32.dp)
+        Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
     }
