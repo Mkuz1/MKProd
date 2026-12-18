@@ -13,7 +13,9 @@ struct MKProdMobileApp: App {
         WindowGroup {
             ContentView()
                 .environment(store)
-                .onAppear { store.requestNotificationPermission() }
+                .onAppear {
+                    if PreviewMode.on { PreviewMode.apply(store) } else { store.requestNotificationPermission() }
+                }
         }
     }
 }

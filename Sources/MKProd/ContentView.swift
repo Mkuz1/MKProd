@@ -4,7 +4,7 @@ struct ContentView: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        if store.cloud.isSignedIn && store.cloud.workspaceId != nil {
+        if (store.cloud.isSignedIn && store.cloud.workspaceId != nil) || PreviewMode.on {
             workspace
         } else {
             OnboardingView()
