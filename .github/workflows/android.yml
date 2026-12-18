@@ -68,7 +68,7 @@ jobs:
           body: |
             **Install:** download `MK-Prod-${{ steps.v.outputs.version }}-android.apk` on the phone and open it. Android asks once to allow installs from your browser/files app (Settings → Install unknown apps); Play Protect may add a warning for apps outside the store: choose **Install anyway**.
 
-            Android 7.0 and newer; phones, tablets and foldables (the layout follows every fold, unfold and rotation).
+            Android 8.0 and newer; phones, tablets and foldables (the layout follows every fold, unfold and rotation).
 
             ${{ steps.key.outputs.permanent == 'true' && 'Signed with the permanent MK Prod key: newer versions install over this one.' || '⚠ Signed with a temporary key (no ANDROID_* secrets configured yet): to install a newer build later, uninstall this one first. See ANDROID.md.' }}
           files: android/dist/MK-Prod-*-android.apk
