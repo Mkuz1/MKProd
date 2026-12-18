@@ -8,6 +8,10 @@ on:
     paths: ['Sources/**', 'ios/**', 'Package.swift', 'scripts/annotate.sh', 'scripts/sim-shots.sh', 'scripts/shot-notice.sh', '.github/workflows/native-check.yml']
   workflow_dispatch:
 
+permissions:
+  contents: read
+  checks: write
+
 jobs:
   ios:
     runs-on: macos-26
@@ -33,19 +37,12 @@ jobs:
       - name: Screenshots on iPhone and iPad simulators
         if: steps.build.outcome == 'success'
         continue-on-error: true
-        run: scripts/sim-shots.sh
-      - { name: 'Shot iPhone onboarding', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPhone-onboarding.jpg && scripts/shot-notice.sh shots/iPhone-onboarding.jpg || true' }
-      - { name: 'Shot iPhone home', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPhone-home.jpg && scripts/shot-notice.sh shots/iPhone-home.jpg || true' }
-      - { name: 'Shot iPhone list', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPhone-list.jpg && scripts/shot-notice.sh shots/iPhone-list.jpg || true' }
-      - { name: 'Shot iPhone task', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPhone-task.jpg && scripts/shot-notice.sh shots/iPhone-task.jpg || true' }
-      - { name: 'Shot iPhone orders', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPhone-orders.jpg && scripts/shot-notice.sh shots/iPhone-orders.jpg || true' }
-      - { name: 'Shot iPhone settings', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPhone-settings.jpg && scripts/shot-notice.sh shots/iPhone-settings.jpg || true' }
-      - { name: 'Shot iPad onboarding', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPad-onboarding.jpg && scripts/shot-notice.sh shots/iPad-onboarding.jpg || true' }
-      - { name: 'Shot iPad home', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPad-home.jpg && scripts/shot-notice.sh shots/iPad-home.jpg || true' }
-      - { name: 'Shot iPad list', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPad-list.jpg && scripts/shot-notice.sh shots/iPad-list.jpg || true' }
-      - { name: 'Shot iPad task', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPad-task.jpg && scripts/shot-notice.sh shots/iPad-task.jpg || true' }
-      - { name: 'Shot iPad orders', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPad-orders.jpg && scripts/shot-notice.sh shots/iPad-orders.jpg || true' }
-      - { name: 'Shot iPad settings', if: steps.build.outcome == 'success', continue-on-error: true, run: 'test -f shots/iPad-settings.jpg && scripts/shot-notice.sh shots/iPad-settings.jpg || true' }
+        run: scripts/sim-shots.sh 2>&1 | tee shots.log
+      - name: Post screenshots
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: scripts/shot-notice.sh
       - name: Result
         run: |
           grep -E "error:" ios.log | head -40 || true
