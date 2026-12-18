@@ -540,7 +540,9 @@ struct TaskListView: View {
         }
     }
 
+    @ViewBuilder
     private var columnHeader: some View {
+        if !Platform.isPhone {
         HStack {
             Text("Name").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 36)
             Text("Assignee").frame(width: 80)
@@ -550,6 +552,7 @@ struct TaskListView: View {
         }
         .font(.caption).foregroundStyle(.tertiary)
         .padding(.vertical, 4)
+        }
     }
 
     private func toggle(_ id: String) {
@@ -608,6 +611,7 @@ struct TaskRow: View {
             .frame(width: 12)
             .padding(.leading, CGFloat(depth) * 22)
 
+            if !Platform.isPhone {
             Button { toggleSelected() } label: {
                 Image(systemName: selected.contains(task.id) ? "checkmark.square.fill" : "square")
                     .foregroundStyle(selected.contains(task.id) ? Color.accentColor : .secondary)
@@ -615,6 +619,7 @@ struct TaskRow: View {
             .buttonStyle(.plain)
             .opacity(hovering || !selected.isEmpty ? 1 : 0.2)
             .help("Select for bulk edit (or ⌘-click the row)")
+            }
 
             Button {
                 let st = store.statuses(for: task)
@@ -658,13 +663,24 @@ struct TaskRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
 
-            AssigneeMenu(task: task).frame(width: 80)
-            DatePopoverButton(date: task.dueDate, overdue: store.isOverdue(task)) { d in store.updateTask(task.id) { $0.dueDate = d } }
-                .frame(width: 80)
-            PriorityMenu(task: task).frame(width: 60)
-            Text(store.tracked(task.id) > 0 ? store.tracked(task.id).hoursMinutes : "—")
-                .font(.caption).foregroundStyle(.secondary).frame(width: 60)
+            if Platform.isPhone {
+                // Narrow screen: name first; due date and assignee only. The rest is in the task panel.
+                if let due = task.dueDate {
+                    Text(due.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.caption).foregroundStyle(store.isOverdue(task) ? .red : .secondary)
+                        .fixedSize()
+                }
+                AvatarStack(ids: task.assigneeIds, size: 20)
+            } else {
+                AssigneeMenu(task: task).frame(width: 80)
+                DatePopoverButton(date: task.dueDate, overdue: store.isOverdue(task)) { d in store.updateTask(task.id) { $0.dueDate = d } }
+                    .frame(width: 80)
+                PriorityMenu(task: task).frame(width: 60)
+                Text(store.tracked(task.id) > 0 ? store.tracked(task.id).hoursMinutes : "—")
+                    .font(.caption).foregroundStyle(.secondary).frame(width: 60)
+            }
         }
         .padding(.vertical, 6).padding(.horizontal, 6)
         .background(
