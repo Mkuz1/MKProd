@@ -19,6 +19,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-18: **Website SEO** (mkprod.pages.dev): title 54 chars, description 156, sitemap lastmod dates.
 - 2026-12-17: **Live on the Microsoft Store** (Microsoft's "processed" email; store page checked, rated Teen there): https://apps.microsoft.com/detail/9N4H7T6R6NVT. mkprod.pages.dev gets a Microsoft Store tile before the Windows direct-download tile (kept); koussa.net Windows row gets a Microsoft Store button (MK-APPS PR).
 - 2026-12-16: **Account deletion page** https://mkprod.pages.dev/delete-account (`landing/delete-account.html`): steps in the app, email route if you cannot sign in, what is deleted and kept. Google Play's Data safety form requires this link; linked from the footer, privacy page and sitemap. Both store builds (1.5.0, build 301) are in Apple review since 16 Dec; Play closed test drafts uploaded.
 
