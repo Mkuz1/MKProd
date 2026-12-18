@@ -32,7 +32,12 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: NO
-        SUPPORTS_MACCATALYST: NO             # the Mac has its own native build (Package.swift)
+        # Mac App Store: the same app runs on the Mac through Mac Catalyst, under the same bundle id
+        # (one App Store record for iPhone, iPad and Mac). The Mac copy must be sandboxed.
+        # (The direct-download Mac app is the AppKit build from Package.swift.)
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": MKProd/MKProd-Mac.entitlements
     info:
       path: MKProd/Info.plist
       properties:

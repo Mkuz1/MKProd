@@ -48,6 +48,27 @@ jobs:
           grep -E "error:" ios.log | head -40 || true
           tail -5 ios.log
           test "${{ steps.build.outcome }}" = success
+  catalyst:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - name: Generate the Xcode project
+        run: brew install xcodegen >/dev/null && cd ios && xcodegen generate
+      - name: Build for Mac Catalyst
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/MKProd.xcodeproj -scheme MKProd -configuration Debug \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' CODE_SIGNING_ALLOWED=NO build > cat.log 2>&1
+      - { name: Errors 1-10, if: steps.build.outcome == 'failure', run: scripts/annotate.sh cat.log 0 }
+      - { name: Errors 11-20, if: steps.build.outcome == 'failure', run: scripts/annotate.sh cat.log 10 }
+      - name: Result
+        run: |
+          tail -5 cat.log
+          test "${{ steps.build.outcome }}" = success
   mac:
     runs-on: macos-26
     steps:
