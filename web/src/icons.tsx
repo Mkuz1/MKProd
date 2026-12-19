@@ -35,6 +35,14 @@ const P: Record<string, string> = {
   robot: 'M5 9h14v10H5zM12 5v4M9 14h.01M15 14h.01M12 3.5h.01',
   download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
   warning: 'M12 3 2 20h20zM12 10v4M12 17h.01',
+  board: 'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v11h-4z',
+  table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
+  gantt: 'M4 6h8M7 12h10M11 18h9M4 3v18',
+  scale: 'M12 4v16M8 20h8M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
+  mindmap: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5 6a2 2 0 1 0 0-.01M19 6a2 2 0 1 0 0-.01M5 18a2 2 0 1 0 0-.01M19 18a2 2 0 1 0 0-.01M7 7l3.5 3.5M17 7l-3.5 3.5M7 17l3.5-3.5M17 17l-3.5-3.5',
+  clipboard: 'M8 4h8v3H8zM6 5H5v16h14V5h-1M9 12h6M9 16h4',
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
 };
 
@@ -44,6 +52,9 @@ const EMOJI: Record<string, string> = {
   '🧩': 'pencil', '💬': 'chat', '🎯': 'target', '📅': 'calendar', '⏱': 'timer', '📚': 'books', '🗑': 'trash',
   '💰': 'chart', '📦': 'box', '✅': 'check', '🛒': 'cart', '📄': 'doc', '💵': 'dollar', '📑': 'report', '📜': 'scroll',
   '⚙️': 'gear', '📲': 'phone', '🤖': 'robot', '⬇': 'download',
+  '▦': 'board', '▤': 'table', '▬': 'gantt', '📊': 'chart', '⚖️': 'scale', '⚖': 'scale', '👥': 'people', '🕘': 'clock', '🧠': 'mindmap',
+  '📋': 'clipboard', '📝': 'pencil', '📭': 'inbox', '🔎': 'search', '🕊': 'check', '🏢': 'building', '🔒': 'lock', '✓': 'check',
+  '⏰': 'timer', '⛔': 'warning',
 };
 
 export function LineIcon({ name, size = 18 }: { name: string; size?: number }) {

@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { Budget, CatalogItem, Contract, ID, Order, Saving, iso, newOrderDraft, toInputDate, fromInputDate, uid, addDays } from '../model';
 import { Avatar, CHART_COLORS, ChartBox, Empty, KPI, Modal, Pill, UtilBar, member, useApp } from '../ui';
 import { Figures, S, add, balance, isOutgoing, isPending, orderAmount, utilization, zero } from '../finance';
+import { QuoteCompare } from './QuoteCompare';
 import { DelegationsCard, OrderRecordPrint, SupplierLinks, exportOrderRecord, printRecord } from './Procurement';
 
 const year = new Date().getFullYear();
@@ -370,10 +371,21 @@ export function OrderEditor({ draft, onClose }: { draft: Order; onClose: () => v
   const lineF = o.budgetId && o.lineItemId ? fin.figures(o.budgetId, o.lineItemId) : null;
   const amount = orderAmount(o);
   const valid = o.title.trim() && o.items.some((i) => i.name.trim()) && (!o.budgetId || o.lineItemId);
+  const [qcs, setQcs] = useState<{ supplier: string; saving: number; record: boolean } | null>(null);
+  const submit = () => {
+    const made = fin.createOrder(o);
+    if (qcs?.record && qcs.saving > 0) {
+      const type = fin.settings.savingsTypes.includes('Alternative supplier') ? 'Alternative supplier' : (fin.settings.savingsTypes[0] ?? 'Negotiation');
+      engine.put('savings', { id: uid(), entityId: made.entityId, budgetId: made.budgetId, lineItemId: made.lineItemId, type, amount: qcs.saving, date: iso(),
+        description: `Quotation comparison for order #${made.number}: ${qcs.supplier} (L1) against the next best quote`, lpo: '', recordedBy: engine.me });
+      fin.audit('Recorded saving', `${type} · ${fin.money(qcs.saving)}`);
+    }
+    onClose();
+  };
   return (
     <Modal wide title={o.type === 'order' ? 'New purchase order' : 'New direct expense'} onClose={onClose} footer={<>
       <button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn primary" disabled={!valid} onClick={() => { fin.createOrder(o); onClose(); }}>{o.type === 'order' ? 'Submit for approval' : 'Record expense'}</button>
+      <button className="btn primary" disabled={!valid} onClick={submit}>{o.type === 'order' ? 'Submit for approval' : 'Record expense'}</button>
     </>}>
       <div className="grid g3">
         <label className="field">Title *<input className="input" value={o.title} onChange={(e) => set({ title: e.target.value })} autoFocus /></label>
@@ -409,6 +421,13 @@ export function OrderEditor({ draft, onClose }: { draft: Order; onClose: () => v
           if (c) setO({ ...o, supplier: o.supplier || c.supplier, items: [...o.items.filter((i) => i.name.trim()), { id: uid(), name: c.name, qty: 1, unitPrice: c.unitPrice, catalogItemId: c.id }] });
         }}><option value="">+ From catalog…</option>{engine.list('catalog').filter((c) => c.status === 'approved').map((c) => <option key={c.id} value={c.id}>{c.name} · {fin.money(c.unitPrice)}</option>)}</select>
       </div>
+      {o.type === 'order' && <QuoteCompare order={o} onUse={(q) => {
+        const notes = o.notes.replace(/\n*Quotation comparison \(\d+ quotes\)[\s\S]*$/, '');
+        setO({ ...o, supplier: q.supplier, supplierEmail: q.supplierEmail || o.supplierEmail, items: q.items, notes: [notes.trim(), q.summary].filter(Boolean).join('\n\n') });
+        setQcs({ supplier: q.supplier, saving: q.saving, record: q.saving > 0 });
+      }} />}
+      {qcs && qcs.saving > 0 && <label className="row small"><input type="checkbox" checked={qcs.record} onChange={(e) => setQcs({ ...qcs, record: e.target.checked })} />
+        Record the {fin.money(qcs.saving)} saving against the next best quote on the Savings page</label>}
       <label className="field">Notes / justification<textarea className="input" rows={3} value={o.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
     </Modal>
   );
