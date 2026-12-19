@@ -90,6 +90,12 @@ async function route(c: Ctx, url: URL): Promise<Response> {
   if (share && !share[2] && m === 'GET') return shareGet(c, share[1].toUpperCase());
   if (share && share[2] && m === 'POST') return shareReply(c, share[1].toUpperCase());
 
+  // Whether the signed-in user may open the Agents page (a plain yes/no, so the app's check logs no 404).
+  if (p === '/api/agent-tasks/access' && m === 'GET') {
+    const { user, kind } = await authenticate(c);
+    const viewers = (env.AGENT_VIEWERS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+    return json({ allowed: kind === 'normal' && viewers.includes(user.email.toLowerCase()) });
+  }
   // Agent task log (MKStaff): its own token, or a signed-in viewer listed in AGENT_VIEWERS.
   const at = p.match(/^\/api\/agent-tasks(?:\/([A-Za-z0-9-]{8,64}))?$/);
   if (at) return agentTasks(c, url, at[1]);

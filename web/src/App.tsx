@@ -463,7 +463,7 @@ function Shell({ children, onSwitch, onSwitchTo, onSignOut }: { children: React.
   const [wsMenu, setWsMenu] = useState(false);
   // The Agents page appears only for accounts allowed to read the agent task log (AGENT_VIEWERS).
   const [agentsOk, setAgentsOk] = useState(false);
-  useEffect(() => { api('/api/agent-tasks?limit=1').then(() => setAgentsOk(true)).catch(() => setAgentsOk(false)); }, []);
+  useEffect(() => { api<{ allowed: boolean }>('/api/agent-tasks/access').then((r) => setAgentsOk(!!r.allowed)).catch(() => setAgentsOk(false)); }, []);
   const [menu, setMenu] = useState<{ x: number; y: number; items: { label: string; danger?: boolean; act: () => void }[] } | null>(null);
   const [fieldsFor, setFieldsFor] = useState<ID | null>(null);
   const [settingsFor, setSettingsFor] = useState<ID | null>(null);
