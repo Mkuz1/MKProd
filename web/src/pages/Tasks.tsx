@@ -369,7 +369,7 @@ export function TasksPage({ scope }: { scope: Scope }) {
       <ViewsBar scope={key} active={activeView} current={state} onApply={apply} onClear={() => { setActiveView(undefined); setState({ mode: view, groupBy: 'status', sortBy: 'manual', filter: { ...DEFAULT_FILTER } }); }} />
       <div className="toolbar glass-bar">
         <div className="view-switch" role="tablist">
-          {VIEW_OPTIONS.map((o) => <button key={o.value} role="tab" aria-selected={view === o.value} className={view === o.value ? 'on' : ''} onClick={() => setV(o.value)} title={o.label}><span>{o.icon}</span><span className="lbl">{o.label}</span></button>)}
+          {VIEW_OPTIONS.map((o) => <button key={o.value} role="tab" aria-selected={view === o.value} className={view === o.value ? 'on' : ''} onClick={() => setV(o.value)} title={o.label}><span aria-hidden><LineIcon name={o.icon} size={16} /></span><span className="lbl">{o.label}</span></button>)}
         </div>
         <span className="right" />
         <div className="search-box"><span>🔍</span><input ref={searchRef} className="plain" placeholder="Search tasks or IDs  /" value={f.search} onChange={(e) => setF({ search: e.target.value })} />{f.search && <button className="btn ghost sm" onClick={() => setF({ search: '' })}>✕</button>}</div>
@@ -921,6 +921,12 @@ export function TaskDrawer({ id, onClose: close }: { id: ID; onClose: () => void
   const [sub, setSub] = useState('');
   const [tag, setTag] = useState('');
   const [edit, setEdit] = useState(false);
+  // Esc closes a saved task (a new draft keeps its Discard / Create buttons); a dialog on top gets the key first.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isDraft && !document.querySelector('.modal')) close(); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [isDraft, close]);
   if (!t) return null;
   const up = (fn: (x: Task) => void) => updateTask(engine, id, fn);
   const statuses = statusesFor(engine, t);

@@ -2,6 +2,7 @@ import { createContext, ReactNode, useContext, useEffect, useRef, useSyncExterna
 import { Chart, registerables, ChartConfiguration } from 'chart.js';
 import { ID, Member, PRIORITIES, StatusDef, Task, initials, priorityOf } from './model';
 import type { SyncEngine } from './sync';
+import { LineIcon } from './icons';
 import type { Finance } from './finance';
 
 Chart.register(...registerables);
@@ -64,13 +65,13 @@ export function Tag({ t }: { t: string }) {
 }
 
 export function Empty({ icon, title, sub }: { icon: string; title: string; sub?: string }) {
-  return <div className="empty"><div className="big">{icon}</div><h3>{title}</h3>{sub && <p>{sub}</p>}</div>;
+  return <div className="empty"><div className="big" aria-hidden><LineIcon name={icon} size={40} /></div><h3>{title}</h3>{sub && <p>{sub}</p>}</div>;
 }
 
 export function KPI({ label, value, color = 'var(--accent)', icon = '•' }: { label: string; value: ReactNode; color?: string; icon?: string }) {
   return (
     <div className="kpi" style={{ background: `color-mix(in srgb, ${color} 10%, transparent)` }}>
-      <span style={{ fontSize: 22, color }}>{icon}</span>
+      <span style={{ fontSize: 22, color, display: 'inline-flex' }} aria-hidden><LineIcon name={icon} size={22} /></span>
       <div className="grow"><div className="v ellipsis">{value}</div><div className="l">{label}</div></div>
     </div>
   );
