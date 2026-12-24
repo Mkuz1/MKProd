@@ -1,6 +1,6 @@
 # MK Prod: project status
 
-_Source of truth for this app's claude.ai chat. As of 2026-12-18._
+_Source of truth for this app's claude.ai chat. As of 2026-12-24._
 
 Team workspace for tasks, budgets, orders and contracts (project management + procurement), end-to-end encrypted, one data set on every platform.
 
@@ -19,6 +19,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-24: **iPhone Duo** (Mohamad: make every live app work on it and say so on the App Store). Tested in the iPhone Duo simulator, closed, half open and open. Fixed the finance screens, where cards, toolbars and tables were squashed: cards and toolbars now follow the width they really have, the budget table scrolls sideways, and the catalog and savings have a phone layout. App Store text (EN, AR, FR) mentions iPhone Duo; Duo screenshots in `store/appstore/screenshots/iphone-duo`. Not released: the fix needs the next App Store version, and the Duo screenshots and text go with it.
 - 2026-12-24: **Approved for Mac and iOS** (Mohamad). Site: new "Mac App Store" tile next to the direct Mac download (renamed "Mac, direct download"); iPhone/iPad tile says iOS 17 (native 1.6.0). koussa.net Mac row in MK-APPS.
 - 2026-12-19: **Quotation comparison sheet (web)** (Mohamad: add the proposed features). New purchase order > "Compare supplier quotes": enter each supplier's unit prices, delivery days and notes; quotes rank L1, L2, L3 (incomplete quotes last) with the saving against L2 and the highest quote; Excel export; "Use" puts the supplier and prices on the order and the comparison summary in its notes (so the Mac app and the printed record show it); optional tick records the L1 vs L2 saving on the Savings page (type Alternative supplier). Not a new synced record type, so the Mac app needs no change. `web/src/pages/QuoteCompare.tsx`. Checked on a local copy.
 - 2026-12-19: **Web app smoke-test fixes** (Mohamad: fix the smoke-test shortcomings). Esc now closes an open task (not a new draft, and not while a dialog is on top). The task view switcher, empty states and finance number tiles use the monochrome line icons instead of emoji (new icons: board, table, gantt, scale, people, clock, mind map, clipboard). The Agents-page check calls a new `GET /api/agent-tasks/access` (returns `{allowed}`), so every page load no longer logs a 404 in the browser console. Checked on a local copy (wrangler dev): sign-up, workspace, all task views, Esc, no console errors. Goes live when merged (deploy.yml); native apps unchanged.

@@ -50,12 +50,12 @@ struct FinanceDashboardView: View {
         let savings = store.data.savings.filter { (filter.entityId == nil || $0.entityId == filter.entityId) && (filter.year == nil || Calendar.current.component(.year, from: $0.date) == filter.year) }
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Finance Overview").font(.largeTitle.bold())
-                    Spacer()
+                FinanceBar {
+                    Text("Finance Overview").font(.largeTitle.bold()).lineLimit(1)
+                } trailing: {
                     FinanceFilterBar(filter: $filter)
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                KPIGrid(maxColumns: 4) {
                     KPI(title: "Total budget", value: store.money(total.allocated), color: .indigo, icon: "banknote")
                     KPI(title: "Spent", value: store.money(total.spent), color: .green, icon: "checkmark.circle")
                     KPI(title: "Committed", value: store.money(total.committed), color: .blue, icon: "lock")
@@ -65,7 +65,7 @@ struct FinanceDashboardView: View {
                     KPI(title: "Savings", value: store.money(savings.reduce(0) { $0 + $1.amount }), color: .green, icon: "dollarsign.arrow.circlepath")
                     KPI(title: "Unbudgeted spend", value: store.money(orders.filter { $0.isUnbudgeted && isOutgoing($0) }.reduce(0) { $0 + $1.amount }), color: .red, icon: "exclamationmark.triangle")
                 }
-                HStack(alignment: .top, spacing: 16) {
+                KPIGrid(maxColumns: 2, minColumns: 1, minWidth: 300, spacing: 16) {
                     card("Budget vs spent by entity") {
                         Chart(entityBars(budgets)) { b in
                             BarMark(x: .value("Entity", b.label), y: .value("Amount", b.value)).foregroundStyle(by: .value("", b.series)).position(by: .value("", b.series))
@@ -79,7 +79,7 @@ struct FinanceDashboardView: View {
                         }
                     }
                 }
-                HStack(alignment: .top, spacing: 16) {
+                KPIGrid(maxColumns: 2, minColumns: 1, minWidth: 300, spacing: 16) {
                     card("Monthly spend") {
                         let monthly = monthlySpend(orders)
                         Chart(monthly, id: \.0) { m in BarMark(x: .value("Month", m.0, unit: .month), y: .value("Spend", m.1)).foregroundStyle(Color.accentColor.gradient) }
