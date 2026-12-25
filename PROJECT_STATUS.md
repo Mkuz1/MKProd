@@ -1,6 +1,6 @@
 # MK Prod: project status
 
-_Source of truth for this app's claude.ai chat. As of 2026-12-18._
+_Source of truth for this app's claude.ai chat. As of 2026-12-25._
 
 Team workspace for tasks, budgets, orders and contracts (project management + procurement), end-to-end encrypted, one data set on every platform.
 
@@ -19,6 +19,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
 
 ## Recent changes
+- 2026-12-25: **Two people changing the same item at the same moment no longer lose a change** (Mohamad asked for the race-condition fixes). The server refuses a save made on an out-of-date copy (`strict` in `/sync`) and the app merges and sends again; two admins starting an encryption key together: one wins, the other is told. Web, iPhone/iPad/Mac and Android code all use it; app versions from before this keep working as before until they are updated. Test: `Tests/api/concurrency.mjs`.
 - 2026-12-24: **Approved for Mac and iOS** (Mohamad). Site: new "Mac App Store" tile next to the direct Mac download (renamed "Mac, direct download"); iPhone/iPad tile says iOS 17 (native 1.6.0). koussa.net Mac row in MK-APPS.
 - 2026-12-19: **Quotation comparison sheet (web)** (Mohamad: add the proposed features). New purchase order > "Compare supplier quotes": enter each supplier's unit prices, delivery days and notes; quotes rank L1, L2, L3 (incomplete quotes last) with the saving against L2 and the highest quote; Excel export; "Use" puts the supplier and prices on the order and the comparison summary in its notes (so the Mac app and the printed record show it); optional tick records the L1 vs L2 saving on the Savings page (type Alternative supplier). Not a new synced record type, so the Mac app needs no change. `web/src/pages/QuoteCompare.tsx`. Checked on a local copy.
 - 2026-12-19: **Web app smoke-test fixes** (Mohamad: fix the smoke-test shortcomings). Esc now closes an open task (not a new draft, and not while a dialog is on top). The task view switcher, empty states and finance number tiles use the monochrome line icons instead of emoji (new icons: board, table, gantt, scale, people, clock, mind map, clipboard). The Agents-page check calls a new `GET /api/agent-tasks/access` (returns `{allowed}`), so every page load no longer logs a 404 in the browser console. Checked on a local copy (wrangler dev): sign-up, workspace, all task views, Esc, no console errors. Goes live when merged (deploy.yml); native apps unchanged.
@@ -71,6 +72,8 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 - 2026-11-09: Release 1.5.0 (saved views, task types and IDs, close warnings, rescheduling, threads and reactions, Team and Activity views).
 
 ## Open items
+- **Release the native apps with the 2026-12-25 sync fix.** The web app gets it on deploy; people on the store apps are only protected after an update. The Swift change has not been compiled yet (no Mac or CI available that day).
+- Two people creating an order at the same moment (or offline) can still get the same order number.
 - Native iOS/Android (2026-12-18): install TestFlight 1.6.0 (322) and the Play closed test 1.6.0 (208) on real devices; then submit iOS + Mac 1.6.0 for review (withdraw Mac 1.5.0 build 301 first) and send the Play closed test; Microsoft Store 1.6.0 submission after main is released. Play listing screenshots still show the old web UI. Android lacks whiteboards, goals, dashboards, time tracking, creating orders/budgets, attachments, member management and key rotation. The App Store reviewer account (`mkoussa1989+review@…`) shows no workspace on mk-uz02 per the Android live test; check before review.
 - Store launch (2026-12-16): finish Play App content + testers and send the closed test; App Privacy in App Store Connect; submit iOS + Mac for review (needs the reviewer sign-in Mohamad enters); add store badges once live.
 
