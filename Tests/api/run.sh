@@ -25,6 +25,7 @@ curl -sf "http://127.0.0.1:$PORT/api/health" >/dev/null || { echo "Worker did no
 
 status=0
 echo "== core sync API"; node Tests/api/core.mjs "$WORK/mail" || status=1
+echo "== concurrency"; node Tests/api/concurrency.mjs "$WORK/mail" || status=1
 echo "== trust & compliance"; node Tests/api/trust_and_compliance.mjs "$WORK/mail" || status=1
 echo "== adversarial"; node Tests/api/adversarial.mjs "$WORK/mail" || status=1
 echo "== panic mode"; node Tests/api/panic_mode.mjs "$WORK/mail" || status=1

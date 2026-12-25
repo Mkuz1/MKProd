@@ -81,7 +81,8 @@ final class CloudSync {
     private var lastSynced: [String: Data] = [:]
     /// Workspace keys by version; raw bytes are kept so they can be shared with new members.
     private var keys: [Int: Data] = [:]
-    private var forcePushAll = false
+    /// Rows to send again although they did not change (re-encryption after a new key), until the server has them.
+    private var resend = Set<String>()
     private var running = false
     private var pending = false
     /// True while data is being replaced by remote or switched workspaces, so the change is not treated as a local edit.
@@ -185,6 +186,7 @@ final class CloudSync {
         myRole = "owner"
         cursor = 0
         lastSynced = [:]
+        resend = []
         keys = [:]
         keyVersion = 0
         saveState()
@@ -207,6 +209,7 @@ final class CloudSync {
         online = []
         cursor = 0
         lastSynced = [:]
+        resend = []
         keys = [:]
         keyVersion = 0
         loadState()
@@ -228,6 +231,7 @@ final class CloudSync {
         status = .off
         cursor = 0
         lastSynced = [:]
+        resend = []
         keys = [:]
         keyVersion = 0
         if let store { store.replaceData(AppData(currentUserId: client.session?.userId ?? store.data.currentUserId)) }
@@ -383,20 +387,30 @@ final class CloudSync {
             }
             try? await shareKeys()
             let previous = lastSynced
-            if forcePushAll { lastSynced = [:]; forcePushAll = false }
             if canWrite {
                 let rows = try pushRows(store)
-                let notices = previous.isEmpty ? [] : emailNotices(rows, previous: previous, store: store)
+                var refused = Set<String>()
                 // Keep each request well under the server's body limit.
                 var batch: [[String: Any]] = []
                 var size = 0
                 for r in rows {
                     let n = ((r["data"] as? [String: Any]).flatMap { try? JSONSerialization.data(withJSONObject: $0).count }) ?? 100
-                    if !batch.isEmpty && size + n > 1_500_000 { _ = try await exchange(store, push: batch); batch = []; size = 0 }
+                    if !batch.isEmpty && size + n > 1_500_000 {
+                        _ = try await exchange(store, push: batch)
+                        refused.formUnion(conflicts)
+                        batch = []; size = 0
+                    }
                     batch.append(r)
                     size += n
                 }
-                if !batch.isEmpty { _ = try await exchange(store, push: batch) }
+                if !batch.isEmpty {
+                    _ = try await exchange(store, push: batch)
+                    refused.formUnion(conflicts)
+                }
+                // A teammate was first: their version is merged in now, so send the merged rows straight away.
+                if !refused.isEmpty { pending = true }
+                let stored = rows.filter { !refused.contains(Self.rowKey($0)) }
+                let notices = previous.isEmpty ? [] : emailNotices(stored, previous: previous, store: store)
                 await sendNotices(notices + contractNotices(store))
             } else {
                 revertLocalEdits(store)
@@ -411,13 +425,23 @@ final class CloudSync {
         }
     }
 
+    /// Keys of the pushed rows the last exchange did not store because a teammate changed them first.
+    private var conflicts = Set<String>()
+
+    private static func rowKey(_ row: [String: Any]) -> String {
+        "\(row["kind"] as? String ?? "")/\((row["id"] as? String ?? "").uppercased())"
+    }
+
     /// One POST /sync round trip. Returns true when the server has more rows to send.
     private func exchange(_ store: Store, push: [[String: Any]]) async throws -> Bool {
         let viewing = store.openTaskId.map { "task:\($0.uuidString)" } ?? store.title(for: store.selection ?? .home)
         let wire = push.map { $0.filter { $0.key != "plain" } }
-        let obj = try await client.call("POST", wsPath + "/sync", ["cursor": cursor, "push": wire, "viewing": viewing, "client": "mac"])
+        let obj = try await client.call("POST", wsPath + "/sync", ["cursor": cursor, "push": wire, "strict": true, "viewing": viewing, "client": "mac"])
+        conflicts = Set((obj["conflicts"] as? [[String: Any]] ?? []).map(Self.rowKey))
         for r in push {
             guard let kind = r["kind"] as? String, let id = r["id"] as? String else { continue }
+            if conflicts.contains(Self.rowKey(r)) { continue } // still ours to merge and send
+            resend.remove("\(kind)/\(id)")
             lastSynced["\(kind)/\(id)"] = r["deleted"] as? Bool == true ? nil : r["plain"] as? Data
         }
         myRole = obj["role"] as? String ?? myRole
@@ -449,6 +473,7 @@ final class CloudSync {
             if r["deleted"] as? Bool == true {
                 kind.apply(&local, id, nil)
                 lastSynced[key] = nil
+                resend.remove(key)
                 continue
             }
             guard let obj = r["data"], let raw = try? JSONSerialization.data(withJSONObject: obj),
@@ -487,7 +512,7 @@ final class CloudSync {
             for (id, data) in kind.snapshot(store.data) {
                 let key = "\(kind.name)/\(id.uuidString)"
                 seen.insert(key)
-                guard lastSynced[key] != data else { continue }
+                guard lastSynced[key] != data || resend.contains(key) else { continue }
                 let payload: Any
                 if kind.personal, let personalKey, let ws = workspaceId {
                     var p = try E2E.encryptRecord(data, key: personalKey, version: keyVersion, ws: ws, kind: kind.name, id: id.uuidString)
@@ -577,7 +602,7 @@ final class CloudSync {
         try await client.call("POST", wsPath + "/keys", ["version": version, "wraps": wraps])
         keys[version] = raw
         keyVersion = version
-        forcePushAll = true
+        if let store { for kind in SyncKind.all { for id in kind.snapshot(store.data).keys { resend.insert("\(kind.name)/\(id.uuidString)") } } }
     }
 
     @MainActor
@@ -721,10 +746,11 @@ final class CloudSync {
     private struct State: Codable {
         var cursor: Int64
         var lastSynced: [String: Data]
+        var resend: Set<String>? // missing in files from before 1.6.1
     }
 
     private func saveState() {
-        guard let url = stateURL, let raw = try? JSONEncoder().encode(State(cursor: cursor, lastSynced: lastSynced)) else { return }
+        guard let url = stateURL, let raw = try? JSONEncoder().encode(State(cursor: cursor, lastSynced: lastSynced, resend: resend)) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try? Store.writePrivate(raw, to: url)
     }
@@ -733,6 +759,7 @@ final class CloudSync {
         guard let url = stateURL, let raw = try? Data(contentsOf: url), let s = try? JSONDecoder().decode(State.self, from: raw) else { return }
         cursor = s.cursor
         lastSynced = s.lastSynced
+        resend = s.resend ?? []
     }
 }
 

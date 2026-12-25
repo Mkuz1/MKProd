@@ -424,8 +424,12 @@ class Cloud(private val vault: SecureStore, userAgent: String) {
     /** One POST /sync round trip. Returns true when the server has more rows to send. */
     private suspend fun exchange(push: JSONArray, sent: List<Pair<String, String?>>): Boolean {
         // A 409 means the key was rotated: the next pull brings the new version and the push is retried.
-        val obj = api.call("POST", "$wsPath/sync", JSONObject().put("cursor", cursor).put("push", push).put("viewing", "").put("client", "android"))
+        val obj = api.call("POST", "$wsPath/sync", JSONObject().put("cursor", cursor).put("push", push).put("strict", true).put("viewing", "").put("client", "android"))
+        // Rows a teammate changed first: not stored. They stay dirty, are merged below, and go out with the next sync.
+        val refused = obj.objects("conflicts").map { "${it.str("kind")}/${it.str("id").uppercase(Locale.ROOT)}" }.toSet()
+        if (refused.isNotEmpty()) lastActivity = System.currentTimeMillis()
         for ((key, plain) in sent) {
+            if (key in refused) continue
             if (plain == null) { deleted.remove(key); lastSynced.remove(key); continue }
             lastSynced[key] = plain
             val (kind, id) = key.split("/").let { it[0] to it[1] }

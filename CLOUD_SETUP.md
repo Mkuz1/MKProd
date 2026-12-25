@@ -106,7 +106,7 @@ There is no local-only mode. Every app signs in to the same account and opens a 
 ## How sync behaves
 
 - Every object (task, doc, budget, order…) is one row in D1 with a change counter. Clients pull everything after their last counter, then push what changed.
-- **Two people editing the same item:** changes merge field by field. Comments, checklist items and order lines from both sides are kept. If both change the same field, the later save wins.
+- **Two people editing the same item:** changes merge field by field. Comments, checklist items and order lines from both sides are kept. If both change the same field, the later save wins. A save made on an out-of-date copy is refused by the server (`strict` in `/sync`) and merged first, so this also holds for saves at the same moment. App versions from before 25 Dec 2026 don't ask for that check.
 - **Offline:** the Mac app stores everything locally, and the website caches in the browser (IndexedDB). Both catch up when back online.
 - **Presence:** the sidebar shows who is online, and a task shows who else has it open.
 - **Inbox and reminders** are yours alone but follow you: assignments, @mentions, assigned comments, orders waiting for *your* approval, status changes of *your* orders and due reminders land in the Inbox on every device you use, read state included. They are encrypted with your own key, so teammates can't see them. Reminders are set on the website's Home page or in the Mac app and fire once, from whichever device is online at the time. You also get a desktop notification if you allow it.
