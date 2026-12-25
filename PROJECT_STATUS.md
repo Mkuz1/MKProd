@@ -72,7 +72,7 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 - 2026-11-09: Release 1.5.0 (saved views, task types and IDs, close warnings, rescheduling, threads and reactions, Team and Activity views).
 
 ## Open items
-- **Release the native apps with the 2026-12-25 sync fix.** The web app gets it on deploy; people on the store apps are only protected after an update. The Swift change has not been compiled yet (no Mac or CI available that day).
+- **Release the native apps with the 2026-12-25 sync fix.** The web app gets it on deploy; people on the store apps are only protected after an update. The Swift and Android code compiles but has not been run on devices yet.
 - Two people creating an order at the same moment (or offline) can still get the same order number.
 - Native iOS/Android (2026-12-18): install TestFlight 1.6.0 (322) and the Play closed test 1.6.0 (208) on real devices; then submit iOS + Mac 1.6.0 for review (withdraw Mac 1.5.0 build 301 first) and send the Play closed test; Microsoft Store 1.6.0 submission after main is released. Play listing screenshots still show the old web UI. Android lacks whiteboards, goals, dashboards, time tracking, creating orders/budgets, attachments, member management and key rotation. The App Store reviewer account (`mkoussa1989+review@…`) shows no workspace on mk-uz02 per the Android live test; check before review.
 - Store launch (2026-12-16): finish Play App content + testers and send the closed test; App Privacy in App Store Connect; submit iOS + Mac for review (needs the reviewer sign-in Mohamad enters); add store badges once live.
