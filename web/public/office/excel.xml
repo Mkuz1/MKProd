@@ -4,8 +4,8 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>c47a1e93-2b6d-4f08-a5c1-7e3d9b2f6a18</Id>
-  <Version>1.0.0.0</Version>
-  <ProviderName>MKOUSSA</ProviderName>
+  <Version>1.0.1.0</Version>
+  <ProviderName>MK Apps Official</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="MK Prod for Excel"/>
   <Description DefaultValue="Put MK Prod tasks, purchase orders and budget figures into a worksheet. Data is decrypted in the pane."/>
