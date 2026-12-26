@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
   "manifestVersion": "1.25",
   "supportsChannelFeatures": "tier1",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "id": "467f5292-20ad-4e05-838a-7d5829115091",
   "developer": {
-    "name": "MKOUSSA",
+    "name": "MK Apps Official",
     "websiteUrl": "https://mkprod.pages.dev/",
     "privacyUrl": "https://mkprod.pages.dev/privacy.html",
     "termsOfUseUrl": "https://mkprod.pages.dev/terms.html"
@@ -16,7 +16,7 @@
   },
   "description": {
     "short": "End-to-end encrypted team workspace for tasks, budgets, orders and contracts.",
-    "full": "MK Prod is a team workspace for project management and procurement: tasks with lists, boards, calendars and Gantt charts, budgets, purchase orders with approvals, contracts and reports. Workspaces are end-to-end encrypted: your data is locked on your device before it is synced, so neither MK Prod nor Microsoft can read it. In Teams, pin MK Prod for yourself, add it as a tab to a channel, chat or meeting so the team opens the same workspace, let admins post task and order updates to a channel, share a task as a card from the message box, or turn any message into a task. Everyone signs in with their own MK Prod account."
+    "full": "MK Prod is a team workspace for project management and procurement: tasks with lists, boards, calendars and Gantt charts, budgets, purchase orders with approvals, contracts and reports. Workspaces are end-to-end encrypted: your data is locked on your device before it is synced, so neither MK Prod nor Microsoft can read it. In Microsoft Teams, pin MK Prod for yourself, add it as a tab to a channel, chat or meeting so the team opens the same workspace, let admins post task and order updates to a channel, share a task as a card from the message box, or turn any message into a task. Everyone signs in with their own MK Prod account."
   },
   "icons": {
     "color": "color.png",

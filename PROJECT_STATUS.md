@@ -1,6 +1,6 @@
 # MK Prod: project status
 
-_Source of truth for this app's claude.ai chat. As of 2026-12-18._
+_Source of truth for this app's claude.ai chat. As of 2026-12-26._
 
 Team workspace for tasks, budgets, orders and contracts (project management + procurement), end-to-end encrypted, one data set on every platform.
 
@@ -15,10 +15,11 @@ Team workspace for tasks, budgets, orders and contracts (project management + pr
 | Landing page | **https://mkprod.pages.dev** (`landing/`, deploys via `pages.yml` to Pages project `mkprod`) |
 | App Store / Play | App Store: **1.6.0 approved for iPhone, iPad and Mac (2026-12-24)**; the Mac App Store is new. Play: closed testing 1.6.0 (208) sent for review 2026-12-18 |
 | Microsoft Store | 1.6.0 submitted 2026-12-18. **Live since 2026-12-17**: https://apps.microsoft.com/detail/9N4H7T6R6NVT (store page verified; submitted 2026-12-15, 1.5.0 x64 appx, free, Productivity/Business, rated 12+ because team members chat): name "MK Prod" reserved, Store ID 9N4H7T6R6NVT, identity `MKOUSSA.MKProd`, publisher MKOUSSA. The direct Windows installer and portable exe stay |
-| Outlook and Excel | Office add-ins (`web/public/office/outlook.xml`, `excel.xml`): install by uploading the manifest in Outlook/Excel ("Add-ins › My add-ins › Add a custom add-in"). Not in AppSource |
-| Microsoft Teams | Teams app package in `teams/` (personal app, channel/chat/meeting tab, channel posts). Message extension (share a task, message to task). Not in the Teams Store; install by uploading the zip (GitHub release `teams-v1.1.1`) |
+| Outlook and Excel | Office add-ins "MK Prod for Outlook" and "MK Prod for Excel" 1.0.1.0 (`web/public/office/outlook.xml`, `excel.xml`). Being submitted to the Microsoft 365 store (AppSource) 2026-12-26 with Mohamad's OK; until live, install by uploading the manifest |
+| Microsoft Teams | Teams app 1.1.2 in `teams/` (personal app, channel/chat/meeting tab, channel posts, message extension). Being submitted to the Teams Store 2026-12-26 (Partner Center publisher MK Apps Official = ConsulPRO); listing in `store/microsoft365/`; until live, upload the zip (GitHub release `teams-v<version>`) |
 
 ## Recent changes
+- 2026-12-26: **Microsoft 365 store submission prepared** (Mohamad: "Go ahead and submit the apps"; ConsulPRO verified 26 Dec, publisher name MK Apps Official). `developer.name` and `ProviderName` changed from MKOUSSA to MK Apps Official (must match the publisher). Teams app 1.1.2 (first mention "Microsoft Teams" in the description, store rule). Outlook add-in renamed "MK Prod for Outlook"; both add-ins 1.0.1.0. Privacy page has a new section on the Teams app, the Outlook and Excel add-ins, channel posts and OneDrive. Listing text and certification notes (reviewer account with the Green Valley Farms sample) in `store/microsoft365/listing.md`.
 - 2026-12-24: **Approved for Mac and iOS** (Mohamad). Site: new "Mac App Store" tile next to the direct Mac download (renamed "Mac, direct download"); iPhone/iPad tile says iOS 17 (native 1.6.0). koussa.net Mac row in MK-APPS.
 - 2026-12-19: **Quotation comparison sheet (web)** (Mohamad: add the proposed features). New purchase order > "Compare supplier quotes": enter each supplier's unit prices, delivery days and notes; quotes rank L1, L2, L3 (incomplete quotes last) with the saving against L2 and the highest quote; Excel export; "Use" puts the supplier and prices on the order and the comparison summary in its notes (so the Mac app and the printed record show it); optional tick records the L1 vs L2 saving on the Savings page (type Alternative supplier). Not a new synced record type, so the Mac app needs no change. `web/src/pages/QuoteCompare.tsx`. Checked on a local copy.
 - 2026-12-19: **Web app smoke-test fixes** (Mohamad: fix the smoke-test shortcomings). Esc now closes an open task (not a new draft, and not while a dialog is on top). The task view switcher, empty states and finance number tiles use the monochrome line icons instead of emoji (new icons: board, table, gantt, scale, people, clock, mind map, clipboard). The Agents-page check calls a new `GET /api/agent-tasks/access` (returns `{allowed}`), so every page load no longer logs a 404 in the browser console. Checked on a local copy (wrangler dev): sign-up, workspace, all task views, Esc, no console errors. Goes live when merged (deploy.yml); native apps unchanged.
