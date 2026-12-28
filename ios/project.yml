@@ -65,6 +65,8 @@ targets:
           - CFBundleURLName: com.mkoussa.mkprod
             CFBundleURLSchemes: [mkprod]
         NSPhotoLibraryAddUsageDescription: Save exported files and attachments to Photos.
+        NSCameraUsageDescription: Scan receipts and quotations into orders. The picture is read on this device and not kept.
+        NSFaceIDUsageDescription: Unlock MK Prod.
         # Exported files land in the app's folder in the Files app.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true

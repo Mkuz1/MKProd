@@ -5,7 +5,7 @@ name: Native compile check
 on:
   push:
     branches: ['claude/**']
-    paths: ['Sources/**', 'ios/**', 'Package.swift', 'scripts/annotate.sh', 'scripts/sim-shots.sh', 'scripts/shot-notice.sh', '.github/workflows/native-check.yml']
+    paths: ['Sources/**', 'ios/**', 'Package.swift', 'Tests/scan/**', 'scripts/annotate.sh', 'scripts/sim-shots.sh', 'scripts/shot-notice.sh', '.github/workflows/native-check.yml']
   workflow_dispatch:
 
 permissions:
@@ -75,7 +75,10 @@ jobs:
       - uses: actions/checkout@v5
       - name: Select newest Xcode
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - name: Receipt reading and quote comparison
+        run: swiftc Sources/MKProd/ScanParser.swift Sources/MKProd/QuoteComparison.swift Tests/scan/main.swift -o /tmp/scan-tests && /tmp/scan-tests
       - name: swift build
+        if: always()
         id: build
         continue-on-error: true
         run: set -o pipefail; swift build -c debug > mac.log 2>&1

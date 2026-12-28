@@ -14,6 +14,7 @@ struct MKProdMobileApp: App {
             ContentView()
                 .environment(store)
                 .onAppear {
+                    if !PreviewMode.on { AppLock.shared.start() }
                     if PreviewMode.on { PreviewMode.apply(store) } else if !PreviewMode.quiet { store.requestNotificationPermission() }
                 }
         }
