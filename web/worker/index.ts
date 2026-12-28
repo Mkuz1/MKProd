@@ -907,13 +907,20 @@ async function addKeys(c: Ctx, wsId: string, user: User, role: Role): Promise<Re
     throw new HttpError(409, 'Key version changed; sync and try again', { keyVersion: current });
   } else if (role === 'viewer') {
     throw new HttpError(403, 'Viewers cannot share keys');
+  } else if (b.wraps.some((x) => String(x.userId).toUpperCase() === user.id)) {
+    // Sharing is always for others. Including yourself means "I am starting this version", but someone just did.
+    throw new HttpError(409, 'Another admin just changed the encryption key; sync and try again', { keyVersion: current });
   }
   const members = new Set(((await env.DB.prepare('SELECT user_id FROM members WHERE workspace_id = ?').bind(wsId).all()).results as { user_id: string }[]).map((r) => r.user_id));
   const stmts = b.wraps.filter((x) => members.has(String(x.userId).toUpperCase())).map((x) =>
-    env.DB.prepare('INSERT OR IGNORE INTO workspace_keys (workspace_id, user_id, version, wrapped) VALUES (?, ?, ?, ?)')
-      .bind(wsId, String(x.userId).toUpperCase(), version, keyField(x.wrapped, 400)));
+    // Only while the version is still the one checked above. When two admins start the same new version, the
+    // second one stores nothing and is told so, instead of encrypting with a key nobody else has.
+    env.DB.prepare(`INSERT OR IGNORE INTO workspace_keys (workspace_id, user_id, version, wrapped)
+      SELECT ?1, ?2, ?3, ?4 WHERE (SELECT key_version FROM workspaces WHERE id = ?1) = ?5`)
+      .bind(wsId, String(x.userId).toUpperCase(), version, keyField(x.wrapped, 400), current));
   if (version === current + 1) stmts.push(env.DB.prepare('UPDATE workspaces SET key_version = ? WHERE id = ? AND key_version = ?').bind(version, wsId, current));
-  await env.DB.batch(stmts);
+  const done = await env.DB.batch(stmts);
+  if (version === current + 1 && !done[done.length - 1].meta.changes) throw new HttpError(409, 'Another admin just changed the encryption key; sync and try again', { keyVersion: version });
   if (version === current + 1) await logEvent(c, { wsId, actorId: user.id, type: 'key_rotated', detail: current === 0 ? 'Workspace encrypted (key v1)' : `Encryption key rotated to v${version}` });
   return json({ ok: true, keyVersion: version });
 }
@@ -923,9 +930,12 @@ async function addKeys(c: Ctx, wsId: string, user: User, role: Role): Promise<Re
 interface PushRecord { kind: string; id: string; data?: unknown; deleted?: boolean }
 
 async function sync(req: Request, env: Env, wsId: string, user: User, role: Role, keyVersion: number): Promise<Response> {
-  const b = await body<{ cursor?: number; push?: PushRecord[]; viewing?: string; client?: string }>(req);
+  const b = await body<{ cursor?: number; push?: PushRecord[]; strict?: boolean; viewing?: string; client?: string }>(req);
   const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
   const push = Array.isArray(b.push) ? b.push : [];
+  const cursor = Math.max(0, Number(b.cursor) || 0);
+  // Rows a `strict` client must merge and send again, because a teammate changed them after its last pull.
+  let conflicts: { kind: string; id: string }[] = [];
 
   if (push.length) {
     if (role === 'viewer') throw new HttpError(403, 'Viewers cannot make changes');
@@ -943,21 +953,32 @@ async function sync(req: Request, env: Env, wsId: string, user: User, role: Role
       if (d.length > MAX_RECORD) throw new HttpError(413, 'One item is too large to sync (over 900 KB). Attach big files instead of pasting them.');
       return { k: r.kind, i: r.id.toUpperCase(), d, x: r.deleted ? 1 : 0 };
     });
-    // One transaction: assign consecutive sequence numbers and upsert every row.
-    await env.DB.batch([
+    // One transaction: assign consecutive sequence numbers and upsert every row. Two checks happen in the same
+    // statement, so nothing can slip in between: the key version is still the one checked above, and for `strict`
+    // clients the stored row is not newer than what they have seen. Skipped rows are missing from RETURNING; the
+    // newer version is above the client's cursor, so this same response carries it. Apps from before `strict`
+    // keep last-write-wins (they could not act on a refused row).
+    const [done] = await env.DB.batch<{ kind: string; id: string }>([
       env.DB.prepare(`
         INSERT INTO records (workspace_id, kind, id, data, deleted, seq, updated_at, updated_by)
         SELECT ?1, j.value ->> 'k', j.value ->> 'i', j.value ->> 'd', j.value ->> 'x',
                (SELECT seq FROM counters WHERE workspace_id = ?1) + j.key + 1, ?2, ?3
-        FROM json_each(?4) AS j WHERE true
+        FROM json_each(?4) AS j WHERE (SELECT key_version FROM workspaces WHERE id = ?1) = ?5
         ON CONFLICT (workspace_id, kind, id) DO UPDATE SET
           data = excluded.data, deleted = excluded.deleted, seq = excluded.seq,
-          updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(wsId, now, user.id, JSON.stringify(rows)),
+          updated_at = excluded.updated_at, updated_by = excluded.updated_by
+        WHERE ?6 = 0 OR records.seq <= ?7
+        RETURNING kind, id`).bind(wsId, now, user.id, JSON.stringify(rows), keyVersion, b.strict === true ? 1 : 0, cursor),
       env.DB.prepare('UPDATE counters SET seq = seq + ? WHERE workspace_id = ?').bind(rows.length, wsId),
     ]);
+    const saved = new Set(done.results.map((r) => `${r.kind}/${r.id}`));
+    conflicts = rows.filter((r) => !saved.has(`${r.k}/${r.i}`)).map((r) => ({ kind: r.k, id: r.i }));
+    if (conflicts.length) {
+      const w = await env.DB.prepare('SELECT key_version FROM workspaces WHERE id = ?').bind(wsId).first<{ key_version: number }>();
+      if (w && w.key_version !== keyVersion) throw new HttpError(409, 'Encryption key changed; sync and try again', { keyVersion: w.key_version });
+    }
   }
 
-  const cursor = Math.max(0, Number(b.cursor) || 0);
   const viewing = str(b.viewing ?? '', 200);
   const recent = new Date(Date.now() - 20_000).toISOString();
   const [recs, , pres, mem, keys] = await env.DB.batch([
@@ -981,7 +1002,7 @@ async function sync(req: Request, env: Env, wsId: string, user: User, role: Role
     `{"kind":${JSON.stringify(r.kind)},"id":${JSON.stringify(r.id)},"deleted":${r.deleted ? 'true' : 'false'},"seq":${r.seq},"updatedBy":${JSON.stringify(r.updated_by)},"data":${r.data}}`,
   );
   const next = rows.length ? rows[rows.length - 1].seq : cursor;
-  const out = `{"cursor":${next},"more":${rows.length === PULL_LIMIT},"role":${JSON.stringify(role)},"keyVersion":${keyVersion},` +
+  const out = `{"cursor":${next},"more":${rows.length === PULL_LIMIT},"role":${JSON.stringify(role)},"keyVersion":${keyVersion},"conflicts":${JSON.stringify(conflicts)},` +
     `"myKeys":${JSON.stringify(keys.results)},"members":${JSON.stringify(mem.results)},"presence":${JSON.stringify(pres.results)},"records":[${records.join(',')}]}`;
   return new Response(out, { headers: headers() });
 }
