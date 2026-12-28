@@ -4,10 +4,10 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0" xsi:type="MailApp">
   <Id>3b9e7d24-6a1f-4c58-8e2d-91f0b6c4a7d2</Id>
-  <Version>1.0.0.0</Version>
-  <ProviderName>MKOUSSA</ProviderName>
+  <Version>1.0.1.0</Version>
+  <ProviderName>MK Apps Official</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="MK Prod"/>
+  <DisplayName DefaultValue="MK Prod for Outlook"/>
   <Description DefaultValue="Turn an email into an MK Prod task or purchase order. Workspaces stay end-to-end encrypted."/>
   <IconUrl DefaultValue="https://mkprod.mk-uz02.workers.dev/office/icons/icon-64.png"/>
   <HighResolutionIconUrl DefaultValue="https://mkprod.mk-uz02.workers.dev/office/icons/icon-128.png"/>

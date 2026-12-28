@@ -59,10 +59,10 @@ publishes the zip as GitHub release `teams-v<version>` on main.
 ## Teams Store (not done, needs Mohamad)
 
 Listing in the public Teams Store / Microsoft Marketplace goes through Partner Center's
-**Microsoft 365 and Copilot** program, which needs a work (Entra) account and business
-verification. The current Partner Center account is an individual Windows developer account, which
-does not cover it. The package is otherwise Store-shaped (privacy/terms URLs, icons, descriptions).
-`developer.name` is `MKOUSSA` to match the Partner Center publisher name.
+**Microsoft 365 and Copilot** program: publisher **MK Apps Official** (legal entity ConsulPRO,
+verified 26 Dec 2026). `developer.name` (and `ProviderName` in the Office add-in manifests) is
+`MK Apps Official` because Microsoft requires it to match that publisher name. Listing text, test
+notes and screenshots for the submission are in `store/microsoft365/`.
 
 ## Test checklist (real Teams client)
 

@@ -70,6 +70,17 @@
         <h2 class="heading-6">Your rights</h2>
         <p class="body-3">You can export your workspace at any time, delete your account, and as an owner delete or transfer a workspace. How to delete your account: <a href="/delete-account">mkprod.pages.dev/delete-account</a>. Contact <a href="mailto:mohamad@koussa.org">mohamad@koussa.org</a> for any other request.</p>
 
+        <h2 class="heading-6">MK Prod in Microsoft Teams, Outlook and Excel</h2>
+        <p class="body-3">The MK Prod app for Microsoft Teams and the MK Prod add-ins for Outlook and Excel open the same MK Prod web app inside Microsoft 365, signed in with your own MK Prod account, and follow this policy. In Microsoft 365, MK Prod is published by MK Apps Official.</p>
+        <ul class="body-3">
+          <li>Outlook: when you press ＋ Task or ＋ Purchase order, the add-in reads the open email's subject, sender, date and text in the pane on your device to fill the form. The email is not sent to MK Prod's server; only the task or order you create is saved, encrypted like any other record.</li>
+          <li>Excel: the add-in decrypts the tasks, orders or budgets you choose in the pane and writes them into your workbook as plain cells. The workbook is then stored and protected by Microsoft like any other file of yours.</li>
+          <li>Teams: a channel, chat or meeting tab stores only the address of the workspace it opens. "Share an MK Prod task" posts the card fields you see (title, list, status, due date, assignees, priority) into the conversation. "Create MK Prod task" passes the message text to the MK Prod window on your device, where it is encrypted before saving. MK Prod's bot service checks Microsoft's sign-in token and answers, and never receives workspace content.</li>
+          <li>Channel posts: if a workspace admin connects a Teams channel (Workflows webhook), MK Prod sends short update notices there. They say who did what kind of thing, and include task or order titles only if the admin turns that on. Those notices are then stored by Microsoft.</li>
+          <li>OneDrive: if you attach a file from OneDrive, you sign in to Microsoft in a pop-up with read-only access. The access token stays in your browser tab; MK Prod's server never sees it or your OneDrive.</li>
+        </ul>
+        <p class="body-3">Microsoft's own handling of your Microsoft 365 data is covered by Microsoft's privacy statement.</p>
+
         <h2 class="heading-6">This website</h2>
         <p class="body-3">This page sets no cookies and loads no third party scripts, fonts or trackers.</p>
       </article>
