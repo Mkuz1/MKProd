@@ -151,6 +151,8 @@ type Row = { kind: Kind; id: ID; data?: unknown; deleted: boolean };
 type WrappedKey = { version: number; wrapped: string };
 interface SyncResponse {
   cursor: number; more: boolean; role: string; keyVersion: number; myKeys: WrappedKey[]
+  /** Pushed rows the server did not store because a teammate changed them first; `records` has their version. */
+  conflicts?: { kind: Kind; id: ID }[]
   members: TeamMember[]; presence: Presence[]; records: { kind: Kind; id: ID; deleted: boolean; data: any }[]
 }
 
@@ -178,7 +180,8 @@ export class SyncEngine {
   private running = false;
   private again = false;
   private loaded = false;
-  private forcePushAll = false;
+  /** Rows to send again although they did not change (re-encryption after a new key), until the server has them. */
+  private resend = new Set<string>();
   /** Last time something changed here or arrived from a teammate; drives the polling cadence. */
   private lastActivity = Date.now();
 
@@ -240,6 +243,7 @@ export class SyncEngine {
       this.data = { ...emptyData(), ...state.data };
       this.cursor = state.cursor;
       this.last = new Map(state.last);
+      this.resend = new Set(state.resend ?? []);
       this.members = state.members ?? [];
       this.keyVersion = saved.keyVersion;
     } catch {
@@ -252,7 +256,7 @@ export class SyncEngine {
     if (!this.loaded) return;
     clearTimeout(this.persistTimer);
     this.persistTimer = window.setTimeout(async () => {
-      const state = { data: this.data, cursor: this.cursor, last: [...this.last], members: this.members };
+      const state = { data: this.data, cursor: this.cursor, last: [...this.last], resend: [...this.resend], members: this.members };
       const k = this.keys.get(this.keyVersion);
       if (this.keyVersion > 0 && k) {
         const blob = await seal(k.key, new TextEncoder().encode(JSON.stringify(state)), `${this.workspace.id}|cache`);
@@ -369,7 +373,7 @@ export class SyncEngine {
     await api(`/api/workspaces/${this.workspace.id}/keys`, { body: { version, wraps } });
     this.keys.set(version, { key, raw });
     this.keyVersion = version;
-    this.forcePushAll = true;
+    for (const kind of KINDS) for (const id of Object.keys(this.data[kind])) this.resend.add(`${kind}/${id}`);
     await this.sync();
   }
 
@@ -424,19 +428,23 @@ export class SyncEngine {
       await this.shareKeys().catch(() => {});
       if (this.canWrite) {
         const previous = new Map(this.last);
-        if (this.forcePushAll) { this.last.clear(); this.forcePushAll = false; }
         const rows = await this.dirtyRows();
-        const notices = previous.size ? this.emailNotices(rows, previous) : [];
-        const posts = previous.size ? this.channelPosts(rows, previous) : [];
+        const refused = new Set<string>();
+        const push = async (b: Row[]) => { await this.exchange(b); for (const k of this.conflicts) refused.add(k); };
         let batch: Row[] = [];
         let size = 0;
         for (const row of rows) {
           const n = JSON.stringify(row).length;
-          if (batch.length && size + n > 1_500_000) { await this.exchange(batch); batch = []; size = 0; }
+          if (batch.length && size + n > 1_500_000) { await push(batch); batch = []; size = 0; }
           batch.push(row);
           size += n;
         }
-        if (batch.length) await this.exchange(batch);
+        if (batch.length) await push(batch);
+        // A teammate was first: their version is merged in now, so send the merged rows straight away.
+        if (refused.size) this.again = true;
+        const stored = rows.filter((r) => !refused.has(`${r.kind}/${r.id}`));
+        const notices = previous.size ? this.emailNotices(stored, previous) : [];
+        const posts = previous.size ? this.channelPosts(stored, previous) : [];
         this.sendNotices([...notices, ...this.dueContractNotices(), ...this.dueDigestNotices()], posts);
         this.checkReminders();
       } else {
@@ -464,7 +472,7 @@ export class SyncEngine {
         const key = `${kind}/${id}`;
         seen.add(key);
         const plain = canonical(obj);
-        if (this.last.get(key) === plain) continue;
+        if (this.last.get(key) === plain && !this.resend.has(key)) continue;
         let data: unknown = obj;
         if (PERSONAL_KINDS.includes(kind)) {
           if (!this.personal) continue; // never upload personal data in the clear
@@ -483,12 +491,19 @@ export class SyncEngine {
     return rows;
   }
 
+  /** Keys of the rows refused by the last exchange. */
+  private conflicts = new Set<string>();
+
   private async exchange(push: (Row & { plain?: string })[]): Promise<boolean> {
     const res = await api<SyncResponse>(`/api/workspaces/${this.workspace.id}/sync`, {
-      body: { cursor: this.cursor, push: push.map(({ plain, ...r }) => r), viewing: this.viewing, client: 'web' },
+      body: { cursor: this.cursor, push: push.map(({ plain, ...r }) => r), strict: true, viewing: this.viewing, client: 'web' },
     });
+    const refused = new Set((res.conflicts ?? []).map((c) => `${c.kind}/${c.id}`));
+    this.conflicts.clear();
     for (const r of push) {
       const key = `${r.kind}/${r.id}`;
+      if (refused.has(`${r.kind}/${r.id.toUpperCase()}`)) { this.conflicts.add(key); continue; } // still ours to merge and send
+      this.resend.delete(key);
       if (r.deleted) this.last.delete(key); else this.last.set(key, r.plain!);
     }
     this.role = res.role;
@@ -537,7 +552,7 @@ export class SyncEngine {
       if (!touched.has(r.kind)) { (data as any)[r.kind] = { ...data[r.kind] }; touched.add(r.kind); }
       const coll = data[r.kind] as Record<ID, any>;
       const local = coll[r.id];
-      if (r.deleted) { delete coll[r.id]; this.last.delete(key); continue; }
+      if (r.deleted) { delete coll[r.id]; this.last.delete(key); this.resend.delete(key); continue; }
       const remoteStr = canonical(r.data);
       const localStr = local === undefined ? undefined : canonical(local);
       if (remoteStr === localStr) { this.last.set(key, remoteStr); continue; }
