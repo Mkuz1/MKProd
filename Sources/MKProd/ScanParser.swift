@@ -69,6 +69,8 @@ enum ScanParser {
             while let t = tokens.last {
                 if let v = ScanParser.number(t) { tail.insert(v, at: 0) }
                 else if !ScanParser.isFiller(t) { break }
+                // "6 pcs 240" counts pieces; the "box" of "A4 paper box 89" belongs to the name.
+                else if ScanParser.isUnit(t), tokens.count < 2 || ScanParser.number(tokens[tokens.count - 2]) == nil { break }
                 tokens.removeLast()
             }
             guard !tail.isEmpty else { return nil }
@@ -183,6 +185,10 @@ enum ScanParser {
 
     private static let currencies = ["aed", "usd", "eur", "gbp", "sar", "qar", "lbp", "dhs", "dh", "$", "€", "£", "د.إ", "درهم"]
     private static let units: Set<String> = ["pcs", "pc", "ea", "each", "nos", "no", "box", "boxes", "set", "sets", "unit", "units", "roll", "rolls", "bag", "bags", "x", "×", "@", "|", "-", "=", "قطعة", "حبة"]
+    fileprivate static func isUnit(_ t: String) -> Bool {
+        units.contains(t.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".,:")))
+    }
+
     fileprivate static func isFiller(_ t: String) -> Bool {
         let s = t.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".,:"))
         return s.isEmpty || currencies.contains(s) || units.contains(s) || s.hasSuffix("%")

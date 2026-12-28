@@ -226,7 +226,7 @@ struct QuoteCompareView: View {
                     Text("\(it.qty.formatted()) needed").font(.caption)
                 }
             }
-            TextField("Delivery (days)", text: q.deliveryDays)
+            LabeledContent("Delivery (days)") { TextField("Days", text: q.deliveryDays).multilineTextAlignment(.trailing) }
             TextField("Email", text: q.email)
             TextField("Notes", text: q.notes)
             LabeledContent("Total") { Text(store.money(q.wrappedValue.total(items))).monospacedDigit().bold() }
