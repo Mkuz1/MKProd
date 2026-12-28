@@ -22,11 +22,13 @@ struct FinanceFilterBar: View {
                 ForEach(store.data.finance.years.sorted(by: >), id: \.self) { Text(String($0)).tag(Optional($0)) }
             }
             .mkWidth(150)
+            .fixedSize()
             Picker("Entity", selection: $filter.entityId) {
                 Text("All entities").tag(UUID?.none)
                 ForEach(store.data.entities) { Text($0.name).tag(Optional($0.id)) }
             }
             .mkWidth(240)
+            .fixedSize()
         }
     }
 }
@@ -42,13 +44,48 @@ struct KPI: View {
             Image(systemName: icon).font(.title2).foregroundStyle(color).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(value).font(.title3.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
         }
         .padding(12)
         .frame(maxWidth: .infinity)
         .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+/// Rows of `KPI` cards: up to `maxColumns` side by side, fewer when the window is narrower (iPhone, the two
+/// screens of iPhone Duo, iPad next to the sidebar), so titles and amounts are never squeezed.
+struct KPIGrid<Content: View>: View {
+    var maxColumns: Int
+    var minColumns = 2
+    var minWidth: CGFloat = 180
+    var spacing: CGFloat = 10
+    @ViewBuilder var content: () -> Content
+    @State private var width: CGFloat = 0
+
+    private var columns: Int { min(maxColumns, max(minColumns, Int((width + spacing) / (minWidth + spacing)))) }
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: columns), spacing: spacing, content: content)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
+/// A screen's filters and buttons: one row when it fits, the buttons under the filters when it doesn't.
+struct FinanceBar<Leading: View, Trailing: View>: View {
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { leading(); Spacer(); trailing() }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack { leading() }
+                HStack { trailing() }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -192,16 +229,16 @@ struct BudgetsView: View {
             .sorted { (store.entity($0.entityId)?.name ?? "", $0.category) < (store.entity($1.entityId)?.name ?? "", $1.category) }
         let total = budgets.map { store.figures(budget: $0) }.reduce(LineFigures(), +)
         VStack(spacing: 0) {
-            HStack {
+            FinanceBar {
                 FinanceFilterBar(filter: $filter)
-                Spacer()
+            } trailing: {
                 DataMenu(what: "budgets", columns: "Entity, Year, Category, Line Item, Allocated, Notes", canImport: store.isFinanceAdmin, templateName: "budget-template.csv",
                          template: { budgetTemplate() }, importText: { importBudgets($0) }, export: { exportBudgets() })
                 Button { startNew() } label: { Label("New Budget", systemImage: "plus") }
                     .buttonStyle(.borderedProminent).disabled(!store.isFinanceAdmin || store.data.entities.isEmpty)
             }
             .padding(12)
-            HStack(spacing: 10) {
+            KPIGrid(maxColumns: 5) {
                 KPI(title: "Allocated", value: store.money(total.allocated), color: .indigo, icon: "banknote")
                 KPI(title: "Spent", value: store.money(total.spent), color: .green, icon: "checkmark.circle")
                 KPI(title: "Committed", value: store.money(total.committed), color: .blue, icon: "lock")
@@ -244,31 +281,40 @@ struct BudgetsView: View {
                 Button("Edit") { editing = b }.disabled(!store.isFinanceAdmin)
             }
             UtilizationBar(figures: f)
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 5) {
-                GridRow {
-                    ForEach(["Line item", "Allocated", "Spent", "Committed", "Pending", "Balance", "Used", ""], id: \.self) { Text($0).font(.caption.bold()).foregroundStyle(.secondary) }
-                }
-                ForEach(b.lineItems) { l in
-                    let lf = store.figures(budget: b.id, line: l.id)
-                    GridRow {
-                        Text(l.name).lineLimit(1)
-                        Text(store.money(lf.allocated)).monospacedDigit()
-                        Text(store.money(lf.spent)).monospacedDigit()
-                        Text(store.money(lf.committed)).monospacedDigit()
-                        Text(store.money(lf.pending)).monospacedDigit().foregroundStyle(.orange)
-                        Text(store.money(lf.balance)).monospacedDigit().foregroundStyle(lf.balance < 0 ? .red : .primary)
-                        Text("\(Int(lf.utilization * 100))%").foregroundStyle(lf.utilization > 1 ? .red : (lf.utilization > 0.9 ? .orange : .secondary))
-                        Button("Order") {
-                            newOrder = PurchaseOrder(title: "", entityId: b.entityId, budgetId: b.id, lineItemId: l.id, status: "", requestedBy: store.data.currentUserId)
-                        }
-                        .buttonStyle(.link)
-                    }
-                    .font(.callout)
-                }
+            // Amounts stay on one line; where the columns don't fit (iPhone, next to the sidebar) the table scrolls sideways.
+            ViewThatFits(in: .horizontal) {
+                linesTable(b)
+                ScrollView(.horizontal) { linesTable(b).padding(.bottom, 4) }
             }
         }
         .padding(14)
         .mkCard(radius: 12)
+    }
+
+    private func linesTable(_ b: Budget) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 5) {
+            GridRow {
+                ForEach(["Line item", "Allocated", "Spent", "Committed", "Pending", "Balance", "Used", ""], id: \.self) { Text($0).font(.caption.bold()).foregroundStyle(.secondary) }
+            }
+            ForEach(b.lineItems) { l in
+                let lf = store.figures(budget: b.id, line: l.id)
+                GridRow {
+                    Text(l.name).lineLimit(1)
+                    Text(store.money(lf.allocated)).monospacedDigit()
+                    Text(store.money(lf.spent)).monospacedDigit()
+                    Text(store.money(lf.committed)).monospacedDigit()
+                    Text(store.money(lf.pending)).monospacedDigit().foregroundStyle(.orange)
+                    Text(store.money(lf.balance)).monospacedDigit().foregroundStyle(lf.balance < 0 ? .red : .primary)
+                    Text("\(Int(lf.utilization * 100))%").foregroundStyle(lf.utilization > 1 ? .red : (lf.utilization > 0.9 ? .orange : .secondary))
+                    Button("Order") {
+                        newOrder = PurchaseOrder(title: "", entityId: b.entityId, budgetId: b.id, lineItemId: l.id, status: "", requestedBy: store.data.currentUserId)
+                    }
+                    .buttonStyle(.link)
+                }
+                .font(.callout)
+            }
+        }
+        .lineLimit(1)
     }
 
     private func startNew() {
@@ -753,75 +799,93 @@ struct CatalogView: View {
     var body: some View {
         let items = store.data.catalog.filter { $0.status == "approved" && (category.isEmpty || $0.category == category) && (search.isEmpty || ($0.name + $0.supplier).localizedCaseInsensitiveContains(search)) }
         let pending = store.data.catalog.filter { $0.status == "pending" }
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                HStack {
-                    TextField("Search catalog", text: $search).textFieldStyle(.roundedBorder).mkWidth(240)
-                    Picker("", selection: $category) {
-                        Text("All categories").tag("")
-                        ForEach(store.data.finance.itemCategories, id: \.self) { Text($0).tag($0) }
-                    }
-                    .mkWidth(180)
-                    Spacer()
-                    DataMenu(what: "catalog items", columns: "Name, Category, Unit price, Unit, Supplier", canImport: store.isFinanceAdmin || store.cloud.canWrite, templateName: "catalog-template.csv",
-                             template: { catalogTemplate() }, importText: { importCatalog($0) }, export: { exportCatalog() })
-                    Button { newItem = CatalogItem(name: "", category: store.data.finance.itemCategories.first ?? "", addedBy: store.data.currentUserId) } label: {
-                        Label(store.isFinanceAdmin ? "Add item" : "Request new item", systemImage: "plus")
+        Group {
+            if Platform.isPhone {
+                // iPhone (iPhone Duo's open screen too): the cart comes in under the catalog once it holds something.
+                VStack(spacing: 0) {
+                    catalog(items: items, pending: pending)
+                    if !cart.isEmpty {
+                        Divider()
+                        cartPanel.fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(12)
-                Divider()
-                ScrollView {
-                    if store.isFinanceAdmin && !pending.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Awaiting approval").font(.headline)
-                            ForEach(pending) { c in
-                                HStack {
-                                    Text(c.name)
-                                    Text("\(c.category) · \(store.money(c.unitPrice)) · requested by \(store.member(c.addedBy)?.name ?? "—")").font(.caption).foregroundStyle(.secondary)
-                                    Spacer()
-                                    Button("Reject") { setStatus(c.id, "rejected") }
-                                    Button("Approve") { setStatus(c.id, "approved") }.buttonStyle(.borderedProminent)
-                                }
-                            }
-                        }
-                        .padding(12)
-                        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-                        .padding(12)
-                    }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
-                        ForEach(items) { c in
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(c.category.uppercased()).font(.caption2.bold()).foregroundStyle(.secondary)
-                                Text(c.name).font(.headline).lineLimit(2)
-                                Text(c.supplier).font(.caption).foregroundStyle(.secondary)
-                                HStack {
-                                    Text("\(store.money(c.unitPrice)) / \(c.unit)").monospacedDigit()
-                                    Spacer()
-                                    Button { add(c.id) } label: { Image(systemName: "cart.badge.plus") }.buttonStyle(.borderedProminent)
-                                }
-                            }
-                            .padding(12)
-                            .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-                            .mkCard(radius: 10)
-                            .contextMenu {
-                                if store.isFinanceAdmin {
-                                    Button("Edit") { newItem = c }
-                                    Button("Remove", role: .destructive) { store.data.catalog.removeAll { $0.id == c.id } }
-                                }
-                            }
-                        }
-                    }
-                    .padding(12)
-                    if items.isEmpty { EmptyState(icon: "cart", title: "Catalog is empty", subtitle: "Add approved items so people can order them in a few clicks.").frame(height: 260) }
+            } else {
+                HStack(spacing: 0) {
+                    catalog(items: items, pending: pending)
+                    Divider()
+                    cartPanel.mkWidth(300)
                 }
             }
-            Divider()
-            cartPanel.mkWidth(300)
         }
         .navigationTitle("Shopping Catalog")
         .sheet(item: $checkout) { o in OrderEditor(draft: o) }
         .sheet(item: $newItem) { i in CatalogItemEditor(item: i) }
+    }
+
+    private func catalog(items: [CatalogItem], pending: [CatalogItem]) -> some View {
+        VStack(spacing: 0) {
+            FinanceBar {
+                TextField("Search catalog", text: $search).textFieldStyle(.roundedBorder).frame(minWidth: 130).mkWidth(240)
+                Picker("", selection: $category) {
+                    Text("All categories").tag("")
+                    ForEach(store.data.finance.itemCategories, id: \.self) { Text($0).tag($0) }
+                }
+                .mkWidth(180)
+                .fixedSize()
+            } trailing: {
+                DataMenu(what: "catalog items", columns: "Name, Category, Unit price, Unit, Supplier", canImport: store.isFinanceAdmin || store.cloud.canWrite, templateName: "catalog-template.csv",
+                         template: { catalogTemplate() }, importText: { importCatalog($0) }, export: { exportCatalog() })
+                Button { newItem = CatalogItem(name: "", category: store.data.finance.itemCategories.first ?? "", addedBy: store.data.currentUserId) } label: {
+                    Label(store.isFinanceAdmin ? "Add item" : "Request new item", systemImage: "plus")
+                }
+            }
+            .padding(12)
+            Divider()
+            ScrollView {
+                if store.isFinanceAdmin && !pending.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Awaiting approval").font(.headline)
+                        ForEach(pending) { c in
+                            HStack {
+                                Text(c.name)
+                                Text("\(c.category) · \(store.money(c.unitPrice)) · requested by \(store.member(c.addedBy)?.name ?? "—")").font(.caption).foregroundStyle(.secondary)
+                                Spacer()
+                                Button("Reject") { setStatus(c.id, "rejected") }
+                                Button("Approve") { setStatus(c.id, "approved") }.buttonStyle(.borderedProminent)
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                    .padding(12)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+                    ForEach(items) { c in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(c.category.uppercased()).font(.caption2.bold()).foregroundStyle(.secondary)
+                            Text(c.name).font(.headline).lineLimit(2)
+                            Text(c.supplier).font(.caption).foregroundStyle(.secondary)
+                            HStack {
+                                Text("\(store.money(c.unitPrice)) / \(c.unit)").monospacedDigit()
+                                Spacer()
+                                Button { add(c.id) } label: { Image(systemName: "cart.badge.plus") }.buttonStyle(.borderedProminent)
+                            }
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
+                        .mkCard(radius: 10)
+                        .contextMenu {
+                            if store.isFinanceAdmin {
+                                Button("Edit") { newItem = c }
+                                Button("Remove", role: .destructive) { store.data.catalog.removeAll { $0.id == c.id } }
+                            }
+                        }
+                    }
+                }
+                .padding(12)
+                if items.isEmpty { EmptyState(icon: "cart", title: "Catalog is empty", subtitle: "Add approved items so people can order them in a few clicks.").frame(height: 260) }
+            }
+        }
     }
 
     private var cartPanel: some View {
@@ -955,20 +1019,21 @@ struct ContractsView: View {
         let contracts = store.data.contracts.filter { statusFilter.isEmpty || $0.status() == statusFilter }.sorted { $0.endDate < $1.endDate }
         let active = store.data.contracts.filter { ["Active", "Expiring"].contains($0.status()) }
         VStack(spacing: 0) {
-            HStack {
+            FinanceBar {
                 Picker("Status", selection: $statusFilter) {
                     Text("All").tag("")
                     ForEach(["Active", "Expiring", "Expired", "Renewing", "Upcoming", "Terminated"], id: \.self) { Text($0).tag($0) }
                 }
                 .mkWidth(200)
-                Spacer()
+                .fixedSize()
+            } trailing: {
                 DataMenu(what: "contracts", columns: "Title, Supplier, Type, Entity, Value, Start, End, Auto renew, Contact, Email, Phone, Notes", canImport: store.isFinanceAdmin || store.cloud.canWrite,
                          templateName: "contracts-template.csv", template: { template() }, importText: { importContracts($0) }, export: { export() })
                 Button { editing = Contract(title: "", supplier: "", type: store.data.finance.contractTypes.first ?? "", startDate: Date(), endDate: Date().adding(days: 365)) } label: { Label("New Contract", systemImage: "plus") }
                     .buttonStyle(.borderedProminent)
             }
             .padding(12)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: Platform.isPhone ? 2 : 4), spacing: 10) {
+            KPIGrid(maxColumns: 4) {
                 KPI(title: "Active contracts", value: "\(active.count)", color: .green, icon: "doc.plaintext")
                 KPI(title: "Active value", value: store.money(active.reduce(0) { $0 + $1.value }), color: .indigo, icon: "banknote")
                 KPI(title: "Expiring in 60 days", value: "\(store.data.contracts.filter { $0.status() == "Expiring" }.count)", color: .orange, icon: "clock.badge.exclamationmark")
@@ -1117,29 +1182,48 @@ struct SavingsView: View {
             .sorted { $0.date > $1.date }
         let byType = Dictionary(grouping: items, by: \.type).mapValues { $0.reduce(0) { $0 + $1.amount } }
         VStack(spacing: 0) {
-            HStack {
+            FinanceBar {
                 FinanceFilterBar(filter: $filter)
-                Spacer()
+            } trailing: {
                 Button { editing = Saving(entityId: filter.entityId ?? store.data.entities.first?.id ?? UUID(), type: store.data.finance.savingsTypes.first ?? "Negotiation", amount: 0, recordedBy: store.data.currentUserId) } label: {
                     Label("Record Saving", systemImage: "plus")
                 }
                 .buttonStyle(.borderedProminent).disabled(store.data.entities.isEmpty)
             }
             .padding(12)
-            HStack(spacing: 10) {
+            KPIGrid(maxColumns: 4) {
                 KPI(title: "Total savings", value: store.money(items.reduce(0) { $0 + $1.amount }), color: .green, icon: "dollarsign.arrow.circlepath")
                 ForEach(byType.sorted { $0.value > $1.value }.prefix(3), id: \.key) { t, v in KPI(title: t, value: store.money(v), color: .teal, icon: "tag") }
             }
             .padding(.horizontal, 12)
             Divider().padding(.top, 10)
-            Table(items) {
-                TableColumn("Date") { s in Text(s.date.formatted(date: .abbreviated, time: .omitted)) }.width(100)
-                TableColumn("Entity") { s in Text(store.entity(s.entityId)?.name ?? "—") }.width(120)
-                TableColumn("Type") { s in Text(s.type) }.width(130)
-                TableColumn("Description") { s in Text(s.description) }
-                TableColumn("LPO") { s in Text(s.lpo) }.width(90)
-                TableColumn("Amount") { s in Text(store.money(s.amount)).monospacedDigit().foregroundStyle(.green) }.width(110)
-                TableColumn("") { s in Button("Edit") { editing = s } }.width(50)
+            if Platform.isPhone {
+                List(items) { s in
+                    Button { editing = s } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(s.type).font(.headline)
+                                Text("\(store.entity(s.entityId)?.name ?? "—") · \(s.date.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.secondary)
+                                if !s.description.isEmpty { Text(s.description).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                            }
+                            Spacer()
+                            Text(store.money(s.amount)).monospacedDigit().foregroundStyle(.green)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .listStyle(.plain)
+            } else {
+                Table(items) {
+                    TableColumn("Date") { s in Text(s.date.formatted(date: .abbreviated, time: .omitted)) }.width(100)
+                    TableColumn("Entity") { s in Text(store.entity(s.entityId)?.name ?? "—") }.width(120)
+                    TableColumn("Type") { s in Text(s.type) }.width(130)
+                    TableColumn("Description") { s in Text(s.description) }
+                    TableColumn("LPO") { s in Text(s.lpo) }.width(90)
+                    TableColumn("Amount") { s in Text(store.money(s.amount)).monospacedDigit().foregroundStyle(.green) }.width(110)
+                    TableColumn("") { s in Button("Edit") { editing = s } }.width(50)
+                }
             }
         }
         .navigationTitle("Savings")
