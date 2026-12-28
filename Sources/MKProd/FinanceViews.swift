@@ -483,6 +483,7 @@ struct OrdersView: View {
                     Menu {
                         Button("Purchase order") { startDraft(.order) }
                         Button("Direct expense") { startDraft(.expense) }
+                        Section("From a receipt or quotation") { ScanMenuItems(then: startDraft) }
                     } label: { Label("New", systemImage: "plus") }
                     .fixedSize()
                     .disabled(store.data.entities.isEmpty)
@@ -540,6 +541,14 @@ struct OrdersView: View {
         .navigationTitle(approvalsOnly ? "My Approvals" : "Orders & Expenses")
         .sheet(item: $openOrder) { o in OrderDetail(orderId: o.id) }
         .sheet(item: $draft) { d in OrderEditor(draft: d) }
+        #if DEBUG
+        .task { if ["newfromscan", "quotes"].contains(PreviewMode.screen ?? "") { startDraft(PreviewMode.sampleQuote) } }
+        #endif
+    }
+
+    private func startDraft(_ scan: ScannedDocument) {
+        guard let entity = filter.entityId ?? store.data.entities.first?.id else { return }
+        draft = store.draft(from: scan, entityId: entity)
     }
 
     private func startDraft(_ type: OrderType) {
@@ -549,6 +558,11 @@ struct OrdersView: View {
 
 struct OrderEditor: View {
     @State var draft: PurchaseOrder
+    @State private var quotes = [SupplierQuote(), SupplierQuote()]
+    @State private var comparing = false
+    /// What the chosen quote saves against the next best one, and whether to record it.
+    @State private var saving = 0.0
+    @State private var recordSaving = true
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
 
@@ -619,6 +633,15 @@ struct OrderEditor: View {
                         .fixedSize()
                     }
                 }
+                if draft.type == .order {
+                    Section {
+                        Button { comparing = true } label: { Label("Compare supplier quotes", systemImage: "scalemass") }
+                            .disabled(quoteItems.isEmpty)
+                        if saving > 0 { Toggle("Record the \(store.money(saving)) saving against the next best quote", isOn: $recordSaving) }
+                    } header: { Text("Supplier quotes") } footer: {
+                        Text(quoteItems.isEmpty ? "Add the items first." : "Rank the quotes L1, L2… and use the best one for this order.")
+                    }
+                }
                 Section("Notes") { TextField("Justification / notes", text: $draft.notes, axis: .vertical).lineLimit(2...5) }
             }
             .formStyle(.grouped)
@@ -629,7 +652,15 @@ struct OrderEditor: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(draft.type == .order ? "Submit for approval" : "Record expense") {
                     draft.items.removeAll { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }
-                    store.createOrder(draft)
+                    let o = store.createOrder(draft)
+                    if draft.type == .order, saving > 0, recordSaving {
+                        let types = store.data.finance.savingsTypes
+                        let type = types.contains("Alternative supplier") ? "Alternative supplier" : types.first ?? "Negotiation"
+                        let s = Saving(entityId: o.entityId, budgetId: o.budgetId, lineItemId: o.lineItemId, type: type, amount: saving,
+                                       description: "Order #\(o.number): \(o.supplier) against the next best quote", recordedBy: store.data.currentUserId)
+                        store.data.savings.append(s)
+                        store.audit("Recorded saving", "\(s.type) · \(store.money(s.amount))")
+                    }
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -638,7 +669,21 @@ struct OrderEditor: View {
             .padding()
         }
         .mkSheet(640, 680)
+        .sheet(isPresented: $comparing) {
+            QuoteCompareView(title: draft.title, items: quoteItems, quotes: $quotes) { r, summary, saved in
+                draft.supplier = r.quote.supplier.trimmingCharacters(in: .whitespaces)
+                if !r.quote.email.isEmpty { draft.supplierEmail = r.quote.email.trimmingCharacters(in: .whitespaces) }
+                for i in draft.items.indices { if let p = r.quote.prices[draft.items[i].id] { draft.items[i].unitPrice = p } }
+                draft.notes = QuoteComparison.notes(draft.notes, adding: summary)
+                saving = saved
+            }
+        }
+        #if DEBUG
+        .task { if PreviewMode.screen == "quotes" { quotes = PreviewMode.sampleQuotes(draft.items); comparing = true } }
+        #endif
     }
+
+    private var quoteItems: [OrderLine] { draft.items.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty } }
 }
 
 struct OrderDetail: View {

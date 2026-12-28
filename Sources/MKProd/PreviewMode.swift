@@ -32,6 +32,11 @@ enum PreviewMode {
             store.selection = store.data.lists.first.map { .list($0.id) } ?? .everything
             store.openTaskId = store.data.tasks.first { $0.parentId == nil }?.id
         case "orders": store.selection = .finOrders
+        case "newfromscan", "quotes", "lock":
+            store.selection = .finOrders   // OrdersView opens the sheet itself
+            #if os(iOS) && DEBUG
+            if screen == "lock" { AppLock.shared.preview() }
+            #endif
         case "budgets": store.selection = .finBudgets
         case "dashboard": store.selection = .finDashboard
         case "docs": store.selection = .docs
@@ -48,6 +53,19 @@ enum PreviewMode {
     }
 
     #if DEBUG
+    /// An invented quotation, read by the same parser as a scanned one.
+    static let sampleQuote = ScanParser.parse([["Oasis Irrigation Trading LLC"], ["QUOTATION"], ["Quotation No: Q-2041", "Date: 14/12/2026"], ["sales@oasis.example"], ["Item", "Qty", "Unit price", "Total"],
+                                               ["1", "Drip hose, 100 m", "24", "185.00", "4,440.00"], ["2", "Pressure regulator", "6", "240.00", "1,440.00"], ["3", "Filter, 2 inch", "6", "165.00", "990.00"],
+                                               ["Subtotal", "6,870.00"], ["VAT 5%", "343.50"], ["Grand total", "AED 7,213.50"], ["Delivery: 10 days"]])
+
+    static func sampleQuotes(_ items: [OrderLine]) -> [SupplierQuote] {
+        zip(["Oasis Irrigation Trading LLC", "Blue Loop Systems", "Terra Supplies"], [(1.0, "10"), (1.08, "5"), (0.96, "14")]).enumerated().map { i, x in
+            var q = SupplierQuote(supplier: x.0, deliveryDays: x.1.1)
+            for (n, it) in items.enumerated() where !(i == 2 && n == 2) { q.prices[it.id] = (it.unitPrice * x.1.0).rounded() }
+            return q
+        }
+    }
+
     /// Made-up budgets, orders, savings and contracts, so the finance screens are not empty in screenshots.
     private static func addSampleFinance(_ d: inout AppData) {
         d.members[0].name = "Maya Karam"

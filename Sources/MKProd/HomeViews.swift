@@ -459,6 +459,9 @@ struct SettingsView: View {
                     for i in store.data.tasks.indices { store.data.tasks[i].archived = false }
                 }
             }
+            #if os(iOS)
+            AppLockSettings()
+            #endif
             Button("Reset to sample workspace", role: .destructive) { store.resetToSample() }
         }
         .formStyle(.grouped)

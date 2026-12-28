@@ -11,7 +11,7 @@ for dev in iPhone iPad; do
   echo "$dev: $u"
   xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b >/dev/null
   xcrun simctl install "$u" "$app"
-  for s in onboarding home list task approvals more settings; do
+  for s in onboarding home list task approvals more settings newfromscan quotes lock; do
     if [ "$s" = onboarding ]; then xcrun simctl launch "$u" "$bid" -MKQuiet >/dev/null; else xcrun simctl launch "$u" "$bid" -MKPreview "$s" >/dev/null; fi
     sleep 8
     echo "shot $dev $s"
