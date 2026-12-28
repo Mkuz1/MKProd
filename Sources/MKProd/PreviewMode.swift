@@ -35,7 +35,7 @@ enum PreviewMode {
         case "newfromscan", "quotes", "lock":
             store.selection = .finOrders   // OrdersView opens the sheet itself
             #if os(iOS) && DEBUG
-            if screen == "lock" { AppLock.shared.preview() }
+            if screen == "lock" { Task { @MainActor in AppLock.shared.preview() } }
             #endif
         case "budgets": store.selection = .finBudgets
         case "dashboard": store.selection = .finDashboard

@@ -31,8 +31,10 @@ enum ScanParser {
         d.email = rows.lazy.compactMap { match(#"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}"#, $0)?.first }.first ?? ""
         d.number = rows.lazy.compactMap(documentNumber).first ?? ""
         d.date = rows.lazy.compactMap(date).first
-        d.deliveryDays = rows.lazy.filter { has($0, ["deliver", "lead time", "livraison", "توريد", "تسليم"]) }
-            .compactMap { match(#"(\d{1,3})\s*(?:-\s*\d+\s*)?(?:working |business |calendar )?(?:days?|jours|يوم|أيام)"#, $0)?.dropFirst().first }.first.map(String.init) ?? ""
+        let days = #"(\d{1,3})\s*(?:-\s*\d+\s*)?(?:working |business |calendar )?(?:days?|jours|يوم|أيام)"#
+        for row in rows where has(row, ["deliver", "lead time", "livraison", "توريد", "تسليم"]) {
+            if let m = match(days, row), m.count > 1 { d.deliveryDays = String(m[1]); break }
+        }
 
         var subtotal: Double?, best = 0
         var lines: [Line] = []
