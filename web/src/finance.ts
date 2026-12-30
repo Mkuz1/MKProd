@@ -1,7 +1,7 @@
 // Budget & procurement rules. Mirrors Sources/MKProd/FinanceStore.swift so the website and
 // the Mac app agree on statuses, approvals and budget figures.
 
-import { Budget, Contract, FINANCE_SETTINGS_ID, ID, Order, addDays, defaultFinanceSettings, iso, startOfDay, uid } from './model';
+import { Budget, Contract, FINANCE_SETTINGS_ID, ID, Order, addDays, defaultFinanceSettings, iso, startOfDay, toInputDate, uid } from './model';
 import type { SyncEngine } from './sync';
 
 export const S = {
@@ -113,7 +113,7 @@ export class Finance {
 
   addDelegation(from: ID, to: ID, until: string, note = '') {
     this.saveSettings((s) => { s.delegations = [...(s.delegations ?? []), { id: uid(), from, to, until, note }]; });
-    this.audit('Delegated approvals', `${this.e.members.find((m) => m.id === from)?.name} → ${this.e.members.find((m) => m.id === to)?.name} until ${until.slice(0, 10)}`);
+    this.audit('Delegated approvals', `${this.e.members.find((m) => m.id === from)?.name} → ${this.e.members.find((m) => m.id === to)?.name} until ${toInputDate(until)}`);
   }
 
   removeDelegation(id: ID) {

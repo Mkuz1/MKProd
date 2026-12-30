@@ -2,7 +2,7 @@
 // - Outlook: turn the open email into a task or a purchase order (encrypted here, like any edit).
 // - Excel: put tasks, orders or budget figures in a worksheet as a table.
 import { useEffect, useState } from 'react';
-import { ID, PALETTE, fromInputDate, newList, newOrderDraft, newSpace, newTask, uid } from '../model';
+import { ID, PALETTE, fromInputDate, toInputDate, newList, newOrderDraft, newSpace, newTask, uid } from '../model';
 import { cleanSubject, emailToTask, newestMessage } from '../emailTask';
 import { draftTasks, draftNotes } from './Tasks';
 import { askText } from '../dialogs';
@@ -139,12 +139,12 @@ function ExcelBar() {
   const tasks = () => writeSheet('MK Tasks', ['Title', 'List', 'Status', 'Assignees', 'Due', 'Priority', 'Created'],
     engine.list('tasks').filter((t) => !t.trashedAt && !t.archived).map((t) => [
       t.title, engine.get('lists', t.listId)?.name ?? '', statusName(t.listId, t.statusId),
-      t.assigneeIds.map((a) => member(engine, a)?.name ?? '').filter(Boolean).join(', '), t.dueDate?.slice(0, 10) ?? '', t.priority, t.created.slice(0, 10),
+      t.assigneeIds.map((a) => member(engine, a)?.name ?? '').filter(Boolean).join(', '), toInputDate(t.dueDate), t.priority, t.created.slice(0, 10),
     ]));
   const orders = () => writeSheet('MK Orders', ['Number', 'Type', 'Title', 'Entity', 'Supplier', 'Amount', 'Currency', 'Status', 'Requested by', 'Requested', 'PO'],
     engine.list('orders').map((o) => [
       o.number, o.type, o.title, fin.entity(o.entityId)?.name ?? '', o.supplier, orderAmount(o), o.currency, o.status,
-      member(engine, o.requestedBy)?.name ?? '', o.requestedDate.slice(0, 10), o.poNumber,
+      member(engine, o.requestedBy)?.name ?? '', toInputDate(o.requestedDate), o.poNumber,
     ]));
   const budgets = () => writeSheet('MK Budgets', ['Entity', 'Year', 'Category', 'Line', 'Allocated', 'Spent', 'Committed', 'Pending', 'Remaining'],
     engine.list('budgets').flatMap((b) => b.lineItems.map((l) => {

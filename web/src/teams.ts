@@ -31,6 +31,8 @@ export function teams(): Promise<typeof import('@microsoft/teams-js') | null> {
   ready ??= import('@microsoft/teams-js').then(async (sdk) => {
     const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Teams did not answer')), 8000));
     await Promise.race([sdk.app.initialize(), timeout]);
+    // Tell Teams the page is ready, so a dialog or tab never stays on Teams' own loading screen.
+    try { sdk.app.notifySuccess(); } catch { /* older hosts */ }
     return sdk;
   }).catch((e) => { console.warn('TeamsJS:', (e as Error).message); return null; });
   return ready;

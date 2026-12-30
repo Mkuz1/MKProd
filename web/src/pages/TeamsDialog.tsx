@@ -4,7 +4,7 @@
 // - create: the message the person right-clicked arrives in the URL fragment (never sent to a
 //   server); the task is created and encrypted here like any other edit.
 import { useMemo, useState } from 'react';
-import { ID, newTask, priorityOf } from '../model';
+import { ID, newTask, priorityOf, toInputDate } from '../model';
 import { member, useApp } from '../ui';
 import { TEAMS_DIALOG, teams } from '../teams';
 
@@ -41,7 +41,7 @@ function ShareBar() {
         title: t.title,
         list: engine.get('lists', t.listId)?.name ?? '',
         status: statusName(t.listId, t.statusId),
-        due: t.dueDate?.slice(0, 10) ?? '',
+        due: toInputDate(t.dueDate),
         assignees: t.assigneeIds.map((a) => member(engine, a)?.name ?? '').filter(Boolean).join(', '),
         priority: t.priority ? priorityOf(t.priority).label : '',
         link: `${location.origin}/?ws=${engine.workspace.id}#/home?task=${t.id}`,
@@ -89,7 +89,9 @@ function CreateBar() {
   const firstLine = msg?.text.split('\n').find((l) => l.trim())?.trim() ?? '';
   const [title, setTitle] = useState(firstLine.slice(0, 200));
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
   const list = engine.get('lists', listId) ?? lists[0];
+  if (done) return <div className="office-bar">✅ Task created in MK Prod: <b>{done}</b></div>;
   if (!msg) return <div className="office-bar small muted">No message came with this window. Close it and try again from the message's ⋯ menu.</div>;
 
   const create = async () => {
@@ -102,6 +104,8 @@ function CreateBar() {
       engine.put('tasks', t);
       await engine.sync();
       sessionStorage.removeItem('mkprod.teams.msg');
+      setDone(t.title);
+      await new Promise((r) => setTimeout(r, 1200));
       await submit({ kind: 'created', title: t.title });
     } catch (e) { toast((e as Error).message); setBusy(false); }
   };

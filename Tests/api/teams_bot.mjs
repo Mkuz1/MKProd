@@ -59,7 +59,7 @@ check('message action opens the dialog', f.status === 200 && f.json?.task?.type 
 const msg = JSON.parse(Buffer.from(url.split('#m=')[1] ?? '', 'base64url').toString());
 check('message text travels in the fragment, without HTML', msg.text === 'Please book the meeting room & projector' && msg.from === 'Sara');
 const done = await post({ ...share, value: { data: { kind: 'created', title: 'Book room' } } }, jwt({}));
-check('created task is confirmed', done.json?.composeExtension?.type === 'message' && done.json.composeExtension.text.includes('Book room'));
+check('created task closes the dialog without an unsupported message', done.status === 200 && !done.json?.composeExtension);
 
 // --- everything else
 const other = await post({ type: 'message', text: 'hi', serviceUrl: SERVICE }, jwt({}));

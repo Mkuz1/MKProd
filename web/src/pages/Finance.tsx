@@ -324,7 +324,7 @@ export function OrdersPage({ approvalsOnly, openId }: { approvalsOnly?: boolean;
   const exportRows = () => orders.map((o) => ({
     Number: o.number, Type: o.type, Title: o.title, Entity: fin.entity(o.entityId)?.name ?? '', Budget: fin.budget(o.budgetId) ? `${fin.budget(o.budgetId)!.category} ${fin.budget(o.budgetId)!.year}` : 'Unbudgeted',
     Line: fin.line(o.budgetId, o.lineItemId)?.name ?? '', Supplier: o.supplier, Amount: orderAmount(o), Currency: o.currency, Status: o.status,
-    'Requested by': member(engine, o.requestedBy)?.name ?? '', Requested: o.requestedDate.slice(0, 10), PO: o.poNumber, LPO: o.lpo,
+    'Requested by': member(engine, o.requestedBy)?.name ?? '', Requested: toInputDate(o.requestedDate), PO: o.poNumber, LPO: o.lpo,
   }));
   return (
     <div className="col" style={{ gap: 12 }}>
@@ -544,7 +544,7 @@ export function CatalogPage() {
     { Name: 'Laptop, 14-inch, 16 GB', Category: fin.settings.itemCategories[1] ?? 'IT Equipment', 'Unit price': 4200, Unit: 'pcs', Supplier: 'Dell' },
     { Name: 'Hand sanitiser 500 ml', Category: fin.settings.itemCategories[3] ?? 'Cleaning', 'Unit price': 18.5, Unit: 'bottle', Supplier: 'Cleanco' },
   ], 'Catalog');
-  const exportAll = () => download('catalog.xlsx', engine.list('catalog').map((c) => ({ Name: c.name, Category: c.category, 'Unit price': c.unitPrice, Unit: c.unit, Supplier: c.supplier, Status: c.status, 'Added by': member(engine, c.addedBy)?.name ?? '', Added: c.addedDate.slice(0, 10) })), 'Catalog');
+  const exportAll = () => download('catalog.xlsx', engine.list('catalog').map((c) => ({ Name: c.name, Category: c.category, 'Unit price': c.unitPrice, Unit: c.unit, Supplier: c.supplier, Status: c.status, 'Added by': member(engine, c.addedBy)?.name ?? '', Added: toInputDate(c.addedDate) })), 'Catalog');
 
   return (
     <div className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
@@ -672,7 +672,7 @@ export function ContractsPage() {
     if (added || updated) fin.audit('Imported contracts', `${file.name}: ${added} added, ${updated} updated`);
     toast(`${added} contract(s) added, ${updated} updated${skipped ? `, ${skipped} row(s) skipped (need Title, Start and End dates)` : ''}`);
   };
-  const exportAll = () => download('contracts.xlsx', all.map((c) => ({ Title: c.title, Supplier: c.supplier, Type: c.type, Entity: fin.entity(c.entityId)?.name ?? '', Value: c.value, Start: c.startDate.slice(0, 10), End: c.endDate.slice(0, 10), 'Auto renew': c.autoRenew ? 'Yes' : 'No', Status: fin.contractStatus(c), Contact: c.contact, Email: c.email, Phone: c.phone, Notes: c.notes })), 'Contracts');
+  const exportAll = () => download('contracts.xlsx', all.map((c) => ({ Title: c.title, Supplier: c.supplier, Type: c.type, Entity: fin.entity(c.entityId)?.name ?? '', Value: c.value, Start: toInputDate(c.startDate), End: toInputDate(c.endDate), 'Auto renew': c.autoRenew ? 'Yes' : 'No', Status: fin.contractStatus(c), Contact: c.contact, Email: c.email, Phone: c.phone, Notes: c.notes })), 'Contracts');
 
   return (
     <div className="col" style={{ gap: 12 }}>
@@ -744,7 +744,7 @@ export function SavingsPage() {
   return (
     <div className="col" style={{ gap: 12 }}>
       <div className="toolbar"><h1 className="grow">Savings</h1><Filters y={y} setY={setY} e={e} setE={setE} />
-        <button className="btn" onClick={() => download('savings.xlsx', items.map((s) => ({ Date: s.date.slice(0, 10), Entity: fin.entity(s.entityId)?.name ?? '', Type: s.type, Amount: s.amount, Description: s.description, LPO: s.lpo })), 'Savings')}>⬇ Excel</button>
+        <button className="btn" onClick={() => download('savings.xlsx', items.map((s) => ({ Date: toInputDate(s.date), Entity: fin.entity(s.entityId)?.name ?? '', Type: s.type, Amount: s.amount, Description: s.description, LPO: s.lpo })), 'Savings')}>⬇ Excel</button>
         <button className="btn primary" disabled={!entities.length} onClick={() => setEditing({ id: uid(), entityId: e || entities[0].id, type: fin.settings.savingsTypes[0] ?? 'Negotiation', amount: 0, date: iso(), description: '', lpo: '', recordedBy: engine.me })}>+ Record saving</button></div>
       <div className="grid g4">
         <KPI label="Total savings" value={fin.money(items.reduce((a, s) => a + s.amount, 0))} icon="💵" color="#2FA86C" />
@@ -843,14 +843,14 @@ export function AnalyticsPage() {
 export function ReportsPage() {
   const { engine, fin } = useApp();
   const budgetsRows = () => engine.list('budgets').flatMap((b) => b.lineItems.map((l) => { const f = fin.figures(b.id, l.id); return { Entity: fin.entity(b.entityId)?.name ?? '', Year: b.year, Category: b.category, 'Line item': l.name, Allocated: f.allocated, Spent: f.spent, Committed: f.committed, Pending: f.pending, Balance: balance(f), 'Utilization %': Math.round(utilization(f) * 100) }; }));
-  const ordersRows = (os: Order[]) => os.map((o) => ({ Number: o.number, Type: o.type, Title: o.title, Entity: fin.entity(o.entityId)?.name ?? '', Supplier: o.supplier, Amount: orderAmount(o), Status: o.status, Unbudgeted: o.isUnbudgeted ? 'Yes' : 'No', Requested: o.requestedDate.slice(0, 10), PO: o.poNumber }));
+  const ordersRows = (os: Order[]) => os.map((o) => ({ Number: o.number, Type: o.type, Title: o.title, Entity: fin.entity(o.entityId)?.name ?? '', Supplier: o.supplier, Amount: orderAmount(o), Status: o.status, Unbudgeted: o.isUnbudgeted ? 'Yes' : 'No', Requested: toInputDate(o.requestedDate), PO: o.poNumber }));
   const reports: [string, () => void][] = [
     ['Budgets & line items', () => download('budgets.xlsx', budgetsRows(), 'Budgets')],
     ['Orders & expenses', () => download('orders.xlsx', ordersRows(engine.list('orders')), 'Orders')],
     ['Unbudgeted spend', () => download('unbudgeted.xlsx', ordersRows(engine.list('orders').filter((o) => o.isUnbudgeted)), 'Unbudgeted')],
-    ['Savings', () => download('savings.xlsx', engine.list('savings').map((s) => ({ Date: s.date.slice(0, 10), Entity: fin.entity(s.entityId)?.name ?? '', Type: s.type, Amount: s.amount, Description: s.description })), 'Savings')],
-    ['Contracts', () => download('contracts.xlsx', engine.list('contracts').map((c) => ({ Title: c.title, Supplier: c.supplier, Value: c.value, End: c.endDate.slice(0, 10), Status: fin.contractStatus(c) })), 'Contracts')],
-    ['Projects & tasks', () => download('tasks.xlsx', engine.list('tasks').filter((t) => !t.archived).map((t) => ({ Title: t.title, List: engine.get('lists', t.listId)?.name ?? '', Priority: t.priority, Due: t.dueDate?.slice(0, 10) ?? '', Assignees: t.assigneeIds.map((a) => member(engine, a)?.name).join(', ') })), 'Tasks')],
+    ['Savings', () => download('savings.xlsx', engine.list('savings').map((s) => ({ Date: toInputDate(s.date), Entity: fin.entity(s.entityId)?.name ?? '', Type: s.type, Amount: s.amount, Description: s.description })), 'Savings')],
+    ['Contracts', () => download('contracts.xlsx', engine.list('contracts').map((c) => ({ Title: c.title, Supplier: c.supplier, Value: c.value, End: toInputDate(c.endDate), Status: fin.contractStatus(c) })), 'Contracts')],
+    ['Projects & tasks', () => download('tasks.xlsx', engine.list('tasks').filter((t) => !t.archived).map((t) => ({ Title: t.title, List: engine.get('lists', t.listId)?.name ?? '', Priority: t.priority, Due: toInputDate(t.dueDate), Assignees: t.assigneeIds.map((a) => member(engine, a)?.name).join(', ') })), 'Tasks')],
     ['Audit log', () => download('audit-log.xlsx', engine.list('audit').sort((a, b) => b.date.localeCompare(a.date)).map((a) => ({ Date: a.date, User: member(engine, a.memberId)?.name ?? '', Action: a.action, Details: a.details })), 'Audit')],
   ];
   return (

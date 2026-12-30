@@ -236,5 +236,12 @@ export function fmtDate(s?: string | null, withYear = false) {
 }
 
 /** "YYYY-MM-DD" for <input type="date"> ↔ ISO strings. */
-export const toInputDate = (s?: string) => (s ? new Date(s).toISOString().slice(0, 10) : '');
+// Local calendar day, not the UTC one: dates are stored as local midnight, which is the previous
+// UTC day east of Greenwich (Dubai, India), so toISOString() showed the day before the one picked.
+export const toInputDate = (s?: string) => {
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 export const fromInputDate = (v: string) => (v ? iso(new Date(v + 'T00:00:00')) : undefined);
