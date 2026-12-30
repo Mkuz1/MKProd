@@ -355,12 +355,12 @@ export function TasksPage({ scope }: { scope: Scope }) {
       ...tasks.map((t) => {
         const own = engine.get('spaces', engine.get('lists', t.listId)?.spaceId)?.fields ?? [];
         return [taskKey(engine, t) ?? '', t.title, taskTypeOf(engine, t)?.name ?? 'Task', statusOf(engine, t)?.name ?? '', PRIORITIES.find((p) => p.value === t.priority)?.label ?? '',
-          t.assigneeIds.map((a) => member(engine, a)?.name ?? '').join('; '), t.startDate?.slice(0, 10) ?? '', t.dueDate?.slice(0, 10) ?? '',
+          t.assigneeIds.map((a) => member(engine, a)?.name ?? '').join('; '), toInputDate(t.startDate), toInputDate(t.dueDate),
           t.estimateMinutes ? Math.round(t.estimateMinutes / 6) / 10 : '', t.tags.join('; '), engine.get('lists', t.listId)?.name ?? '',
           ...fields.map((x) => { const mine = own.find((o) => o.name === x.name); return mine ? fieldDisplay(engine, t, mine) : ''; })];
       }),
     ];
-    download(`${scopeTitle(engine, scope).replace(/[^\w -]+/g, '')}-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows));
+    download(`${scopeTitle(engine, scope).replace(/[^\w -]+/g, '')}-${toInputDate(new Date().toISOString())}.csv`, toCSV(rows));
     toast(`Exported ${tasks.length} task${tasks.length === 1 ? '' : 's'}`);
   };
 

@@ -11,14 +11,14 @@ Partner Center › account menu › "MK Apps Official" › Marketplace offers. S
 | Office add-in | MK Prod for Excel | `web/public/office/excel.xml` |
 
 Common fields
-- Support: https://mkprod.pages.dev/ · Privacy: https://mkprod.pages.dev/privacy.html · Terms/EULA: https://mkprod.pages.dev/terms.html
+- Support: https://mkprod.pages.dev/help (sign up, get started, help, contact) · Privacy: https://mkprod.pages.dev/privacy.html · Terms/EULA: https://mkprod.pages.dev/terms.html
 - Categories: Productivity; Project management (Teams) / Productivity, Project Management (add-ins)
 - Price: free, no in-app purchases. Markets: all.
 - Screenshots: 1366x768 PNG under 1 MB, captions in the image (`store/microsoft365/screenshots/`).
 
 ## MK Prod (Teams app)
 
-Short: End-to-end encrypted team workspace for tasks, budgets, purchase orders and contracts.
+Short: Encrypted workspace in Microsoft Teams for tasks, budgets, orders and contracts.
 
 Long:
 MK Prod is a team workspace for project managers, procurement and operations teams that plan work and buy what it needs. Tasks with lists, boards, calendars and Gantt charts sit next to budgets, purchase orders with approval chains, and contracts with renewal reminders, so a task, the order it needs and the budget line that pays for it stay connected.
@@ -28,10 +28,12 @@ Workspaces are end-to-end encrypted: content is locked on your device before it 
 In Microsoft Teams:
 - Pin MK Prod as a personal app (also in Outlook and the Microsoft 365 app) to see your tasks, approvals and orders.
 - Add MK Prod as a tab to a channel, group chat or meeting so the whole team opens the same workspace.
-- Share a task as a card from the message box, or turn any message into a task with "Create MK Prod task".
+- Share a task as a card from the message box (+ menu), or turn any message into a task with "Create MK Prod task".
 - Workspace admins can post task and order updates to a channel through a Teams Workflows webhook.
 
-Requirements: every user signs in with their own MK Prod account. An account can be created in the app at no cost. Channel posts need a workspace admin to connect a channel once (Team & account › Microsoft Teams channel). MK Prod also has apps for Mac, Windows, iPhone, iPad and Android, and a web app, which sync with Teams.
+Requirements and limits: every user needs their own MK Prod account (free; a Microsoft account is not used to sign in). A tab only opens a workspace for its members, whom the owner invites by email. Channel posts need a workspace admin to connect a channel once (Team & account › Microsoft Teams channel).
+
+Sign up and get started: https://mkprod.pages.dev/help · Help: https://mkprod.pages.dev/help#help · Contact support: mkoussa1989@gmail.com MK Prod also has apps for Mac, Windows, iPhone, iPad and Android, and a web app, which sync with Teams.
 
 ## MK Prod for Outlook
 
@@ -74,3 +76,5 @@ Outlook add-in: open any email › MK Prod (ribbon or ••• › Apps) › si
 Excel add-in: Home › MK Prod › sign in › choose Green Valley Farms › Tasks, Orders or Budgets › a new sheet with a table appears.
 
 No single sign-on: MK Prod uses its own email and password sign-in (end-to-end encryption keys come from the password).
+
+Partner Center logo: `store/microsoft365/logo-300.png` (same full-bleed art as `teams/color.png`).

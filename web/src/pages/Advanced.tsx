@@ -32,7 +32,7 @@ export function ChartView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: ID) =
     if (by === 'tag') return t.tags.length ? t.tags : ['No tag'];
     if (by === 'list') return [engine.get('lists', t.listId)?.name ?? '—'];
     if (by === 'type') { const ty = taskTypeOf(engine, t); return [ty ? `${ty.icon} ${ty.name}` : '✓ Task']; }
-    if (by === 'month') return [t.dueDate ? new Date(t.dueDate).toISOString().slice(0, 7) : 'No due date'];
+    if (by === 'month') return [t.dueDate ? toInputDate(t.dueDate).slice(0, 7) : 'No due date'];
     const f = fields.find((x) => x.id === by.slice(6));
     if (!f) return ['—'];
     if (f.type === 'people') { const v = customValue(t, f.id); return v ? v.split(',').map((id) => member(engine, id)?.name ?? '?') : ['Nobody']; }

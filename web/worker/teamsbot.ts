@@ -123,8 +123,10 @@ export async function teamsBot(req: Request, env: BotEnv, origin: string): Promi
   if (act.name === 'composeExtension/submitAction') {
     const d = value.data ?? {};
     if (d.kind === 'task') return reply({ composeExtension: { type: 'result', attachmentLayout: 'list', attachments: [taskCard(d, origin)] } });
-    if (d.kind === 'created') return reply({ composeExtension: { type: 'message', text: `Task created in MK Prod: ${clip(d.title, 200)}` } });
-    return reply({});
+    // An action command can't answer with composeExtension type "message" (Teams shows "Unsupported"):
+    // the dialog already told the person the task was created, so an empty reply just closes it.
+    if (d.kind === 'created') return reply(null, 200);
+    return reply(null, 200);
   }
   return reply({});
 }
